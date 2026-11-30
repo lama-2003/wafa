@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة الديون - وفا نت</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,Verdana,sans-serif;}
+body{background:#f5f5f5;padding:20px;color:#333;font-size:16px;}
+.container{max-width:900px;margin:0 auto;background:white;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,0.1);padding:20px;}
+h1,h2{text-align:center;margin-bottom:20px;color:#2c3e50;}
+.search-box{width:100%;padding:12px;margin-bottom:20px;border:1px solid #ddd;border-radius:5px;font-size:16px;}
+.summary{display:flex;justify-content:space-between;margin-bottom:20px;background:#f8f9fa;padding:15px;border-radius:5px;flex-wrap:wrap;gap:10px;}
+.summary-item{text-align:center;flex:1;min-width:120px;}
+.summary-value{font-size:20px;font-weight:bold;color:#2c3e50;}
+.btn{padding:10px 15px;background:#3498db;color:white;border:none;border-radius:5px;cursor:pointer;font-size:16px;margin-bottom:10px;margin-left:5px;}
+.customer-list{list-style:none;padding:0;}
+.customer-item{display:flex;align-items:center;padding:15px;border-bottom:1px solid #eee;cursor:pointer;}
+.customer-item:hover{background:#f0f8ff;}
+.customer-name{font-weight:bold; flex-grow: 1;}
+.customer-balance{font-weight:bold;}
+.customer-detail{display:none;}
+.action-buttons{display:flex;justify-content:space-between;margin:20px 0;flex-wrap:wrap;}
+.btn-add{background:#27ae60;}
+.btn-pay{background:#e74c3c;}
+.transaction-form{background:#f8f9fa;padding:15px;border-radius:5px;margin-bottom:20px;display:none;}
+.form-group{margin-bottom:15px;}
+.form-group label{display:block;margin-bottom:5px;font-weight:bold;}
+.form-group input,.form-group textarea, .form-group select{width:100%;padding:10px;border:1px solid #ddd;border-radius:5px;}
+.transaction-list{margin-top:20px;}
+.transaction-item{padding:10px;border-bottom:1px solid #eee;background:#f8f9fa;margin-bottom:10px;border-radius:5px;display:flex;flex-direction:column;}
+.transaction-amount-debt{font-weight:bold;color:#e74c3c;}
+.transaction-amount-payment{font-weight:bold;color:#27ae60;}
+.back-btn{background:#95a5a6;margin-bottom:10px;}
+.edit-btn{background:#f39c12;color:white;border:none;padding:5px 8px;border-radius:5px;cursor:pointer;margin-right:5px;}
+.delete-btn{background:#e74c3c;color:white;border:none;padding:5px 8px;border-radius:5px;cursor:pointer;}
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000;}
+.modal{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:white;padding:20px;border-radius:10px;z-index:1001;width:90%;max-width:480px;text-align:center;box-shadow:0 4px 15px rgba(0,0,0,0.2);}
+.cust-checkbox{width:20px; height:20px; margin-left:15px; cursor:pointer;}
+.warning-tag{background: #f39c12; color: white; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 10px;}
+.header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; background: #2c3e50; color: white; padding: 10px; border-radius: 5px; }
+.sidebar { height: 100%; width: 0; position: fixed; z-index: 2000; top: 0; right: 0; background-color: #fff; overflow-x: hidden; transition: 0.3s; padding-top: 60px; box-shadow: -2px 0 10px rgba(0,0,0,0.3); }
+.sidebar button, .sidebar .side-label { padding: 15px; text-decoration: none; font-size: 18px; color: #333; display: block; border: none; background: none; width: 100%; text-align: right; border-bottom: 1px solid #eee; cursor: pointer; }
+.sidebar .closebtn { position: absolute; top: 10px; left: 20px; font-size: 36px; cursor: pointer; color: #333; }
+.side-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1500; }
+.comparison-box { background: #eef2f3; padding: 10px; border-radius: 5px; margin-top: 10px; font-size: 14px; text-align: right; }
+.invoice-card { background:#f8f9fa; border:1px solid #e0e0e0; border-radius:6px; padding:12px; margin-bottom:12px; text-align:right; }
+.inv-payment-row { background:#fff; border:1px solid #e6e6e6; border-radius:5px; padding:8px; margin-top:8px; font-size:13px; }
+</style>
+</head>
+<body>
+
+<div class="side-overlay" id="side-overlay" onclick="closeNav()"></div>
+<div id="mySidebar" class="sidebar">
+    <span class="closebtn" onclick="closeNav()">&times;</span>
+    <button onclick="openAddCustPage()">➕ إضافة زبون جديد</button>
+    <button onclick="openPiggyBankPage()" style="background:#8e44ad; color:white;">🐷 الحصالة (معزول عن الدين العام)</button>
+    <button onclick="openLateCustomersModal()" style="background:#e74c3c; color:white;">⚠️ الديون المتأخرة الخطرة (30+ يوم)</button>
+    <button onclick="openReportModal('payment')">📊 تقرير الدفعات (من - إلى)</button>
+    <button onclick="openReportModal('debt')">📉 تقرير الديون (من - إلى)</button>
+    <button onclick="openFinancialSummaryModal()" style="background:#16a085; color:white;">📈 إحصائيات ومقارنة الأرباح</button>
+    <button onclick="document.getElementById('backup-btn').click()">📤 إنشاء نسخة احتياطية</button>
+    <button onclick="document.getElementById('restore-btn').click()">📥 استعادة نسخة</button>
+    <button onclick="document.getElementById('export-all-btn').click()">📄 تصدير جميع الزبائن PDF</button>
+    <div class="side-label" style="background:#f8f9fa;">
+        <label style="cursor:pointer;"><input type="checkbox" id="select-all-side" style="width:18px; height:18px; vertical-align:middle;"> تحديد الكل للإرسال</label>
+        <button class="btn" onclick="document.getElementById('start-auto-sms').click()" style="background:#8e44ad; width:100%; margin-top:10px;">المتابع الآلي</button>
+    </div>
+    <button onclick="openTrashModal()" style="background:#7f8c8d; color:white; border-top: 2px solid #666;">🗑️ سجل المحذوفات الكامل</button>
+</div>
+
+<div class="modal-overlay" id="sms-overlay"></div>
+<div class="modal" id="sms-modal">
+    <h3 id="sms-status">إرسال الرسائل</h3>
+    <p id="sms-count">متبقي: 0</p>
+    <div style="background:#f8f9fa; padding:15px; margin:15px 0; border-radius:5px; font-weight:bold;" id="sms-current-name"></div>
+    <button class="btn btn-add" id="confirm-send-btn" style="width:100%; margin:0 0 10px 0;">إرسال الآن</button>
+    <button class="btn" id="skip-sms-btn" style="width:100%; margin:0 0 10px 0; background:#f39c12;">⏭️ تخطي (لا ترسل)</button>
+    <button class="btn back-btn" id="stop-sms-btn" style="width:100%; margin:0;">إيقاف</button>
+</div>
+
+<!-- Modal معاينة الفاتورة قبل الحفظ -->
+<div class="modal" id="invoice-preview-modal" style="max-width: 500px; width:95%; text-align:right; max-height: 90vh; overflow-y: auto;">
+    <h3 style="text-align:center; margin-bottom:12px; color:#16a085;">👁️ معاينة الفاتورة قبل الحفظ</h3>
+    <div class="form-group">
+        <label>بيان / اسم الفاتورة</label>
+        <input type="text" id="prev-inv-title">
+    </div>
+    <div class="form-group">
+        <label>قيمة / رصيد الفاتورة الكلي (شيكل)</label>
+        <input type="number" id="prev-inv-amount">
+    </div>
+    <div class="form-group">
+        <label>نوع الفاتورة</label>
+        <select id="prev-inv-type" onchange="togglePreviewInvAccount()">
+            <option value="deduct">خصم من حساب أحدده من داخل الحصالة</option>
+            <option value="deferred">فاتورة مؤجلة (بدون خصم حالياً)</option>
+        </select>
+    </div>
+    <div class="form-group" id="prev-inv-account-group">
+        <label>الحساب المخصوم منه داخل الحصالة</label>
+        <select id="prev-inv-account"></select>
+    </div>
+    <div class="form-group" id="prev-inv-deduct-amt-group">
+        <label>مبلغ الخصم الفوري الآن (شيكل)</label>
+        <input type="number" id="prev-inv-deduct-amt" placeholder="اتركه فارغاً لخصم كامل قيمة الفاتورة">
+    </div>
+    <div class="form-group">
+        <label>ملاحظات</label>
+        <textarea id="prev-inv-notes"></textarea>
+    </div>
+    <button class="btn btn-add" onclick="confirmSavePiggyInvoice()" style="width:100%; margin:0 0 8px 0;">✅ تأكيد وحفظ الفاتورة</button>
+    <button class="btn back-btn" onclick="closeInvoicePreviewModal()" style="width:100%; margin:0;">إلغاء / رجوع للتعديل</button>
+</div>
+
+<!-- Modal سجل المحذوفات الكامل -->
+<div class="modal" id="trash-modal" style="max-width: 550px; width:95%; text-align:right;">
+    <h3 style="text-align:center; margin-bottom:10px; color:#7f8c8d;">سجل المحذوفات الكامل</h3>
+    <div id="trash-items-list" style="max-height: 300px; overflow-y: auto; border:1px solid #eee; padding:5px; border-radius:5px; margin-bottom:15px;"></div>
+    <button class="btn back-btn" onclick="document.getElementById('trash-modal').style.display='none'; document.getElementById('sms-overlay').style.display='none';" style="width:100%; margin:0;">إغلاق</button>
+</div>
+
+<!-- Modal الديون المتأخرة الخطرة -->
+<div class="modal" id="late-customers-modal" style="max-width: 500px; width:95%; text-align:right;">
+    <h3 style="text-align:center; margin-bottom:10px; color:#c0392b;">الديون المتأخرة (أكثر من 30 يوم)</h3>
+    <div id="late-total-box" style="background:#f8f9fa; padding:10px; border-radius:5px; font-weight:bold; text-align:center; margin-bottom:10px; color:#2c3e50;"></div>
+    <div id="late-items-list" style="max-height: 250px; overflow-y: auto; border:1px solid #eee; padding:5px; border-radius:5px; margin-bottom:10px;"></div>
+    <button class="btn" onclick="sendLateAlertsSMS()" style="width:100%; margin:0 0 10px 0; background:#e74c3c;">🚨 إرسال التذكير للجميع عبر SMS</button>
+    <button class="btn" onclick="downloadLatePDF()" style="width:100%; margin:0 0 10px 0; background:#e67e22;">📄 تصدير PDF</button>
+    <button class="btn back-btn" onclick="document.getElementById('late-customers-modal').style.display='none'; document.getElementById('sms-overlay').style.display='none';" style="width:100%; margin:0;">إغلاق</button>
+</div>
+
+<!-- Modal تقارير الفترة الزمنية -->
+<div class="modal" id="report-modal" style="max-width: 450px;">
+    <h3 id="report-title">تقرير الحركة</h3>
+    <div class="form-group" style="text-align:right; margin-top:10px;"><label>من تاريخ:</label><input type="date" id="report-from-date"></div>
+    <div class="form-group" style="text-align:right;"><label>إلى تاريخ:</label><input type="date" id="report-to-date"></div>
+    <button class="btn btn-add" onclick="generateReport()" style="width:100%; margin:0;">عرض السجل</button>
+    <button class="btn" onclick="downloadReportPDF()" style="width:100%; margin:10px 0 0 0; background:#e67e22;">📄 تنزيل كشف PDF</button>
+    <button class="btn back-btn" onclick="closeReportModal()" style="width:100%; margin-top:10px;">إغلاق</button>
+</div>
+
+<div class="modal" id="report-result-modal" style="max-width: 500px; width:95%; text-align:right;">
+    <h3 id="result-report-title" style="text-align:center; margin-bottom:10px;">نتائج السجل</h3>
+    <div id="report-total-box" style="background:#f8f9fa; padding:10px; border-radius:5px; font-weight:bold; text-align:center; margin-bottom:10px; color:#2c3e50;"></div>
+    <div id="report-items-list" style="max-height: 250px; overflow-y: auto; border:1px solid #eee; padding:5px; border-radius:5px; margin-bottom:10px;"></div>
+    <button class="btn" onclick="downloadReportPDF()" style="width:100%; margin:0 0 10px 0; background:#e67e22;">📄 تنزيل كشف PDF</button>
+    <button class="btn back-btn" onclick="document.getElementById('report-result-modal').style.display='none'; document.getElementById('sms-overlay').style.display='none';" style="width:100%; margin:0;">رجوع</button>
+</div>
+
+<!-- Modal إحصائيات ومقارنة الأرباح والتحصيلات -->
+<div class="modal" id="financial-summary-modal" style="max-width: 520px; width:95%; text-align:right;">
+    <h3 style="text-align:center; margin-bottom:15px; color:#16a085;">📈 إحصائيات ومقارنة الأداء المالي</h3>
+    
+    <div style="display:flex; gap:10px;">
+        <div class="form-group" style="flex:1;"><label>من تاريخ:</label><input type="date" id="fin-from-date"></div>
+        <div class="form-group" style="flex:1;"><label>إلى تاريخ:</label><input type="date" id="fin-to-date"></div>
+    </div>
+
+    <div class="form-group" style="background:#f1f8f6; padding:10px; border-radius:5px; border:1px dashed #16a085;">
+        <label style="color:#16a085; margin-bottom:5px;">مقارنة مع فترة سابقة (اختياري):</label>
+        <select id="compare-mode" onchange="toggleCompareMode()" style="margin-bottom:8px;">
+            <option value="none">بدون مقارنة</option>
+            <option value="prev_month">مقارنة مع الشهر السابق مباشرة</option>
+            <option value="custom_range">مقارنة مع فترة مخصصة أخرى</option>
+        </select>
+        <div id="custom-compare-box" style="display:none; gap:5px;">
+            <input type="date" id="comp-from-date" style="margin-bottom:5px;">
+            <input type="date" id="comp-to-date">
+        </div>
+    </div>
+
+    <button class="btn" onclick="calculateFinancialSummary()" style="width:100%; margin:0 0 15px 0; background:#16a085;">تحديث وعرض المقارنة</button>
+    
+    <div id="fin-results-box" style="background:#f8f9fa; padding:15px; border-radius:5px; margin-bottom:15px; text-align:right; font-size:15px; line-height:1.6; max-height:220px; overflow-y:auto;"></div>
+    
+    <button class="btn" onclick="downloadFinancialSummaryPDF()" style="width:100%; margin:0 0 10px 0; background:#e67e22;">📄 تصدير الإحصائيات PDF</button>
+    <button class="btn back-btn" onclick="document.getElementById('financial-summary-modal').style.display='none'; document.getElementById('sms-overlay').style.display='none';" style="width:100%; margin:0;">إغلاق</button>
+</div>
+
+<div class="container">
+<div id="main-page">
+<div class="header-top">
+    <div style="font-size:24px; cursor:pointer;" onclick="openNav()">☰</div>
+    <h1 style="margin-bottom:0; color:white; font-size:20px;">نظام إدارة الديون - وفا نت</h1>
+    <div></div>
+</div>
+
+<input type="text" id="search" class="search-box" placeholder="ابحث بالاسم أو برقم الهاتف...">
+<div class="summary">
+<div class="summary-item"><div>المبلغ الكلي</div><div class="summary-value" id="total-amount">0 شيكل</div></div>
+<div class="summary-item"><div>تحصيل اليوم</div><div class="summary-value" id="today-payments" style="color:#27ae60;">0 شيكل</div></div>
+<div class="summary-item"><div>تحصيل الأسبوع</div><div class="summary-value" id="weekly-payments" style="color:#2980b9;">0 شيكل</div></div>
+<div class="summary-item"><div>عدد الزبائن</div><div class="summary-value" id="total-customers">0</div></div>
+</div>
+
+<div style="display:none;">
+    <input type="checkbox" id="select-all-btn">
+    <button id="start-auto-sms"></button>
+    <button id="add-customer-btn"></button>
+    <button id="backup-btn"></button>
+    <button id="restore-btn"></button>
+    <button id="export-all-btn"></button>
+</div>
+
+<ul class="customer-list" id="customer-list"></ul>
+<input type="file" id="restore-file" style="display:none" accept=".json">
+
+</div>
+
+<div id="add-customer-form" class="customer-detail">
+<button class="btn back-btn" id="back-from-add-btn">← الرجوع</button>
+<h2>إضافة زبون جديد</h2>
+<div class="form-group"><label>اسم الزبون</label><input type="text" id="new-customer-name"></div>
+<div class="form-group"><label>رقم الهاتف</label><input type="text" id="new-customer-phone" placeholder="مثال: 059xxxxxxxx"></div>
+<div class="form-group"><label>الدين الابتدائي</label><input type="number" id="new-customer-initial"></div>
+<button class="btn" id="save-customer-btn">حفظ الزبون</button>
+</div>
+
+<div id="customer-detail" class="customer-detail">
+<button class="btn back-btn" id="back-btn-detail">← الرجوع</button>
+<h2 id="detail-customer-name">اسم الزبون</h2>
+<p>رقم الهاتف: <span id="detail-customer-phone"></span></p>
+<div class="summary">
+  <div class="summary-item"><div>الرصيد الحالي</div><div class="summary-value" id="detail-customer-balance">0 شيكل</div></div>
+</div>
+<div class="action-buttons">
+<button class="btn btn-add" id="add-debt-btn">إضافة دين</button>
+<button class="btn btn-pay" id="pay-debt-btn">سداد دين</button>
+<button class="btn" id="move-to-piggy-btn" style="background:#8e44ad;">🐷 نقل إلى الحصالة</button>
+<button class="btn btn-delete" id="delete-customer-btn">حذف الزبون</button>
+<button class="btn btn-add" id="edit-customer-btn">تعديل اسم/رقم الزبون</button>
+<button class="btn btn-light" id="sms-customer-btn">إرسال SMS بالرصيد</button>
+<button class="btn export-btn" id="export-customer-btn">تصدير كشف الزبون PDF</button>
+</div>
+<div id="add-debt-form" class="transaction-form">
+<h3>إضافة دين جديد</h3>
+<div class="form-group"><label>المبلغ (شيكل)</label><input type="number" id="debt-amount"></div>
+<div class="form-group"><label>ملاحظات</label><textarea id="debt-notes"></textarea></div>
+<button class="btn" id="save-debt-btn">حفظ</button>
+<button class="btn back-btn" id="cancel-debt-btn">إلغاء</button>
+</div>
+<div id="pay-debt-form" class="transaction-form">
+<h3>سداد دين</h3>
+<div class="form-group"><label>المبلغ (شيكل)</label><input type="number" id="payment-amount"></div>
+<div class="form-group"><label>ملاحظات</label><textarea id="payment-notes"></textarea></div>
+<button class="btn" id="save-payment-btn">حفظ</button>
+<button class="btn back-btn" id="cancel-payment-btn">إلغاء</button>
+</div>
+<div id="edit-customer-form" class="transaction-form">
+<h3>تعديل اسم ورقم الزبون</h3>
+<div class="form-group"><label>اسم الزبون</label><input type="text" id="edit-customer-name-field"></div>
+<div class="form-group"><label>رقم الهاتف</label><input type="text" id="edit-customer-phone-field"></div>
+<button class="btn" id="save-edit-customer-btn">حفظ التعديل</button>
+<button class="btn back-btn" id="cancel-edit-customer-btn">إلغاء</button>
+</div>
+<div id="transaction-list" class="transaction-list"></div>
+</div>
+
+<!-- صفحة الحصالة الكاملة (بنفس واجهة وتفاصيل ومميزات الدين العام - معزولة تماماً) -->
+<div id="piggy-page" class="customer-detail">
+<button class="btn back-btn" onclick="showMainPage()">← الرجوع للدين العام</button>
+<div class="header-top" style="background:#8e44ad;">
+    <div style="font-size:24px; cursor:pointer;" onclick="openNav()">☰</div>
+    <h1 style="margin-bottom:0; color:white; font-size:20px;">🐷 الحصالة - معزول عن الدين العام</h1>
+    <button class="btn" onclick="openAddPiggyPage()" style="background:#6c3483; margin:0; padding:6px 12px; font-size:14px;">+ إضافة</button>
+</div>
+
+<div class="action-buttons" style="margin:10px 0 15px 0;">
+    <button class="btn" onclick="openPiggyInvoicesPage()" style="background:#16a085;">🧾 فواتير الحصالة (منعزل)</button>
+    <button class="btn" onclick="exportAllPiggyPDF()" style="background:#e67e22;">📄 كشف حساب عام للحصالة PDF</button>
+</div>
+
+<input type="text" id="piggy-search" class="search-box" placeholder="ابحث في الحصالة بالاسم أو برقم الهاتف...">
+<div class="summary">
+<div class="summary-item"><div>مجموع الحصالة</div><div class="summary-value" id="piggy-total-amount" style="color:#8e44ad;">0 شيكل</div></div>
+<div class="summary-item"><div>عدد الأسماء</div><div class="summary-value" id="piggy-total-count">0</div></div>
+</div>
+
+<ul class="customer-list" id="piggy-customer-list"></ul>
+</div>
+
+<!-- قسم الفواتير المنعزل داخل الحصالة -->
+<div id="piggy-invoices-page" class="customer-detail">
+<button class="btn back-btn" onclick="openPiggyBankPage()">← الرجوع للحصالة</button>
+<div class="header-top" style="background:#16a085;">
+    <div style="font-size:24px; cursor:pointer;" onclick="openNav()">☰</div>
+    <h1 style="margin-bottom:0; color:white; font-size:20px;">🧾 فواتير الحصالة (منعزل)</h1>
+    <div></div>
+</div>
+
+<div class="action-buttons" style="margin:10px 0 15px 0;">
+    <button class="btn" onclick="exportAllPiggyInvoicesPDF()" style="background:#e67e22;">📄 كشف حساب عام للفواتير</button>
+</div>
+
+<div class="summary">
+    <div class="summary-item"><div>عدد الفواتير</div><div class="summary-value" id="piggy-inv-count">0</div></div>
+    <div class="summary-item"><div>المخصوم من الحصالة</div><div class="summary-value" id="piggy-inv-deducted" style="color:#27ae60;">0 شيكل</div></div>
+    <div class="summary-item"><div>المتبقي غير المخصوم</div><div class="summary-value" id="piggy-inv-deferred" style="color:#f39c12;">0 شيكل</div></div>
+</div>
+
+<div class="transaction-form" style="display:block;">
+    <h3>إصدار فاتورة داخل الحصالة</h3>
+    <div class="form-group">
+        <label>بيان / اسم الفاتورة</label>
+        <input type="text" id="piggy-inv-title" placeholder="مثال: فاتورة صيانة / مشتريات...">
+    </div>
+    <div class="form-group">
+        <label>قيمة / رصيد الفاتورة الكلي (شيكل)</label>
+        <input type="number" id="piggy-inv-amount" placeholder="0">
+    </div>
+    <div class="form-group">
+        <label>نوع الفاتورة (مؤجلة أو خصم من حساب بالحصالة)</label>
+        <select id="piggy-inv-type" onchange="togglePiggyInvAccount()">
+            <option value="deduct">خصم من حساب أحدده من داخل الحصالة</option>
+            <option value="deferred">فاتورة مؤجلة (بدون خصم حالياً)</option>
+        </select>
+    </div>
+    <div class="form-group" id="piggy-inv-account-group">
+        <label>اختر الحساب من داخل الحصالة</label>
+        <select id="piggy-inv-account"></select>
+    </div>
+    <div class="form-group" id="piggy-inv-deduct-amt-group">
+        <label>مبلغ الخصم الفوري من هذا الحساب الآن (شيكل)</label>
+        <input type="number" id="piggy-inv-deduct-amt" placeholder="اتركه فارغاً لخصم كامل قيمة الفاتورة">
+    </div>
+    <div class="form-group">
+        <label>ملاحظات</label>
+        <textarea id="piggy-inv-notes" placeholder="ملاحظات اختيارية..."></textarea>
+    </div>
+    <button class="btn" onclick="savePiggyInvoice()" style="background:#16a085; width:100%;">حفظ الفاتورة</button>
+</div>
+
+<div id="piggy-invoices-list"></div>
+</div>
+
+<!-- إضافة اسم جديد في الحصالة -->
+<div id="add-piggy-form" class="customer-detail">
+<button class="btn back-btn" onclick="openPiggyBankPage()">← الرجوع للحصالة</button>
+<h2>إضافة اسم إلى الحصالة</h2>
+<div class="form-group"><label>الاسم</label><input type="text" id="new-piggy-name"></div>
+<div class="form-group"><label>رقم الهاتف</label><input type="text" id="new-piggy-phone" placeholder="مثال: 059xxxxxxxx"></div>
+<div class="form-group"><label>المبلغ الابتدائي (شيكل)</label><input type="number" id="new-piggy-initial"></div>
+<button class="btn" id="save-piggy-btn" style="background:#8e44ad;">حفظ في الحصالة</button>
+</div>
+
+<!-- تفاصيل الاسم داخل الحصالة -->
+<div id="piggy-detail" class="customer-detail">
+<button class="btn back-btn" onclick="openPiggyBankPage()">← الرجوع للحصالة</button>
+<h2 id="piggy-detail-name">الاسم</h2>
+<p>رقم الهاتف: <span id="piggy-detail-phone"></span></p>
+<div class="summary">
+  <div class="summary-item"><div>الرصيد في الحصالة</div><div class="summary-value" id="piggy-detail-balance" style="color:#8e44ad;">0 شيكل</div></div>
+</div>
+<div class="action-buttons">
+<button class="btn btn-add" id="piggy-add-amount-btn">إضافة مبلغ</button>
+<button class="btn btn-pay" id="piggy-pay-amount-btn">خصم / سداد</button>
+<button class="btn" id="move-to-general-btn" style="background:#2980b9;">↩️ نقل إلى الدين العام</button>
+<button class="btn delete-btn" id="piggy-delete-btn">حذف من الحصالة</button>
+<button class="btn btn-add" id="piggy-edit-btn">تعديل الاسم/الرقم</button>
+<button class="btn" id="piggy-sms-btn" style="background:#34495e;">إرسال SMS</button>
+<button class="btn" id="export-piggy-customer-btn" style="background:#e67e22;">📄 كشف حساب الزبون PDF</button>
+</div>
+<div id="piggy-add-form" class="transaction-form">
+<h3>إضافة مبلغ في الحصالة</h3>
+<div class="form-group"><label>المبلغ (شيكل)</label><input type="number" id="piggy-tx-add-amount"></div>
+<div class="form-group"><label>ملاحظات</label><textarea id="piggy-tx-add-notes"></textarea></div>
+<button class="btn" id="save-piggy-add-btn" style="background:#27ae60;">حفظ</button>
+<button class="btn back-btn" onclick="hidePiggyForms()">إلغاء</button>
+</div>
+<div id="piggy-pay-form" class="transaction-form">
+<h3>خصم / سداد في الحصالة</h3>
+<div class="form-group"><label>المبلغ (شيكل)</label><input type="number" id="piggy-tx-pay-amount"></div>
+<div class="form-group"><label>ملاحظات</label><textarea id="piggy-tx-pay-notes"></textarea></div>
+<button class="btn" id="save-piggy-pay-btn" style="background:#e74c3c;">حفظ</button>
+<button class="btn back-btn" onclick="hidePiggyForms()">إلغاء</button>
+</div>
+<div id="piggy-edit-form" class="transaction-form">
+<h3>تعديل الاسم ورقم الهاتف</h3>
+<div class="form-group"><label>الاسم</label><input type="text" id="piggy-edit-name-field"></div>
+<div class="form-group"><label>رقم الهاتف</label><input type="text" id="piggy-edit-phone-field"></div>
+<button class="btn" id="save-piggy-edit-btn">حفظ التعديل</button>
+<button class="btn back-btn" onclick="hidePiggyForms()">إلغاء</button>
+</div>
+<div id="piggy-transaction-list" class="transaction-list"></div>
+</div>
+</div>
+
+<script>
+let customers = JSON.parse(localStorage.getItem('debtCustomers')) || [];
+let deletedCustomers = JSON.parse(localStorage.getItem('deletedDebtCustomers')) || [];
+let deletedTransactions = JSON.parse(localStorage.getItem('deletedTransactionsList')) || [];
+let piggyCustomers = JSON.parse(localStorage.getItem('piggyBankCustomers')) || [];
+let piggyInvoices = JSON.parse(localStorage.getItem('piggyBankInvoices')) || [];
+let currentCustomerId = null;
+let currentPiggyId = null;
+let smsQueue = [];
+let currentReportType = '';
+
+const mainPage = document.getElementById('main-page');
+const customerDetail = document.getElementById('customer-detail');
+const addCustomerForm = document.getElementById('add-customer-form');
+const transactionList = document.getElementById('transaction-list');
+const searchInput = document.getElementById('search');
+const piggyPage = document.getElementById('piggy-page');
+const piggyInvoicesPage = document.getElementById('piggy-invoices-page');
+const addPiggyForm = document.getElementById('add-piggy-form');
+const piggyDetail = document.getElementById('piggy-detail');
+const piggyTransactionList = document.getElementById('piggy-transaction-list');
+const piggySearchInput = document.getElementById('piggy-search');
+
+function openNav() { document.getElementById("mySidebar").style.width = "280px"; document.getElementById("side-overlay").style.display = "block"; }
+function closeNav() { document.getElementById("mySidebar").style.width = "0"; document.getElementById("side-overlay").style.display = "none"; }
+function openAddCustPage() { closeNav(); mainPage.style.display='none'; piggyPage.style.display='none'; piggyInvoicesPage.style.display='none'; addPiggyForm.style.display='none'; piggyDetail.style.display='none'; addCustomerForm.style.display='block'; }
+
+function buildFullBackupData() {
+    return {
+        version: 2,
+        customers: customers,
+        piggyCustomers: piggyCustomers,
+        piggyInvoices: piggyInvoices,
+        deletedCustomers: deletedCustomers,
+        deletedTransactions: deletedTransactions
+    };
+}
+
+function savePiggyData() {
+    localStorage.setItem('piggyBankCustomers', JSON.stringify(piggyCustomers));
+}
+
+function savePiggyInvoices() {
+    localStorage.setItem('piggyBankInvoices', JSON.stringify(piggyInvoices));
+}
+
+function hidePiggyForms() {
+    document.getElementById('piggy-add-form').style.display = 'none';
+    document.getElementById('piggy-pay-form').style.display = 'none';
+    document.getElementById('piggy-edit-form').style.display = 'none';
+}
+
+function hideAllPages() {
+    mainPage.style.display = 'none';
+    customerDetail.style.display = 'none';
+    addCustomerForm.style.display = 'none';
+    piggyPage.style.display = 'none';
+    piggyInvoicesPage.style.display = 'none';
+    addPiggyForm.style.display = 'none';
+    piggyDetail.style.display = 'none';
+    hideForms();
+    hidePiggyForms();
+}
+
+function openPiggyBankPage() {
+    closeNav();
+    hideAllPages();
+    piggyPage.style.display = 'block';
+    updatePiggyCustomerList();
+}
+
+function togglePiggyInvAccount() {
+    const type = document.getElementById('piggy-inv-type').value;
+    const show = (type === 'deduct');
+    document.getElementById('piggy-inv-account-group').style.display = show ? 'block' : 'none';
+    document.getElementById('piggy-inv-deduct-amt-group').style.display = show ? 'block' : 'none';
+}
+
+function fillPiggyInvAccountSelect() {
+    const sel = document.getElementById('piggy-inv-account');
+    sel.innerHTML = '';
+    if (piggyCustomers.length === 0) {
+        sel.innerHTML = '<option value="">لا توجد حسابات داخل الحصالة</option>';
+        return;
+    }
+    piggyCustomers.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = `${c.name} (الرصيد: ${c.balance} شيكل)`;
+        sel.appendChild(opt);
+    });
+}
+
+function openPiggyInvoicesPage() {
+    closeNav();
+    hideAllPages();
+    piggyInvoicesPage.style.display = 'block';
+    togglePiggyInvAccount();
+    fillPiggyInvAccountSelect();
+    renderPiggyInvoices();
+}
+
+function getInvoiceDeductedTotal(inv) {
+    if (!Array.isArray(inv.payments)) return 0;
+    return inv.payments.reduce((sum, p) => sum + (parseInt(p.amount) || 0), 0);
+}
+
+function refreshInvoiceStatus(inv) {
+    const paid = getInvoiceDeductedTotal(inv);
+    inv.status = (paid >= inv.amount) ? 'deducted' : 'deferred';
+}
+
+function exportAllPiggyInvoicesPDF() {
+    const nowStr = new Date().toLocaleDateString('ar-EG');
+    let totalAmount = 0;
+    let totalPaid = 0;
+    let totalRem = 0;
+
+    piggyInvoices.forEach(inv => {
+        const amt = inv.amount || 0;
+        const paid = getInvoiceDeductedTotal(inv);
+        const rem = Math.max(0, amt - paid);
+        totalAmount += amt;
+        totalPaid += paid;
+        totalRem += rem;
+    });
+
+    let content = `<h1 style="text-align:center; color:#16a085;">وفا نت - كشف حساب عام لفواتير الحصالة</h1>`;
+    content += `<p style="text-align:center; font-size:15px;">تاريخ الكشف: <b>${nowStr}</b></p>`;
+    content += `<div style="background:#f8f9fa; padding:10px; margin-bottom:15px; text-align:center; font-size:16px; font-weight:bold;">عدد الفواتير: ${piggyInvoices.length} | إجمالي قيمة الفواتير: ${totalAmount} شيكل | المخصوم: ${totalPaid} شيكل | المتبقي: ${totalRem} شيكل</div>`;
+    content += `<table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;text-align:right;">`;
+    content += `<tr style="background:#16a085; color:white;"><th>البيان</th><th>التاريخ</th><th>قيمة الفاتورة</th><th>المخصوم</th><th>المتبقي</th><th>الحسابات المخصوم منها</th></tr>`;
+
+    if (piggyInvoices.length === 0) {
+        content += `<tr><td colspan="6" style="text-align:center; padding:15px;">لا توجد فواتير مسجلة</td></tr>`;
+    } else {
+        piggyInvoices.forEach(inv => {
+            const amt = inv.amount || 0;
+            const paid = getInvoiceDeductedTotal(inv);
+            const rem = Math.max(0, amt - paid);
+            const accs = Array.isArray(inv.payments) && inv.payments.length > 0
+                ? inv.payments.map(p => `${p.accountName} (${p.amount})`).join('، ')
+                : 'بدون خصم';
+            content += `<tr><td><b>${inv.title}</b></td><td>${inv.date}</td><td>${amt} شيكل</td><td style="color:#27ae60; font-weight:bold;">${paid} شيكل</td><td style="color:#f39c12; font-weight:bold;">${rem} شيكل</td><td>${accs}</td></tr>`;
+        });
+    }
+    content += `</table>`;
+
+    const w = window.open('', '_blank');
+    w.document.write(`<html dir="rtl"><head><title>كشف حساب عام للفواتير</title></head><body style="font-family:Tahoma; padding:20px;">${content}</body></html>`);
+    w.document.close();
+    w.print();
+}
+
+function exportSinglePiggyInvoicePDF(invId) {
+    const inv = piggyInvoices.find(item => item.id === invId);
+    if (!inv) return;
+    const nowStr = new Date().toLocaleDateString('ar-EG');
+    const amt = inv.amount || 0;
+    const paid = getInvoiceDeductedTotal(inv);
+    const rem = Math.max(0, amt - paid);
+
+    let content = `<h1 style="text-align:center; color:#16a085;">كشف حساب فاتورة - ${inv.title}</h1>`;
+    content += `<p style="text-align:center; font-size:15px;">تاريخ الكشف: <b>${nowStr}</b> | تاريخ الفاتورة: <b>${inv.date}</b></p>`;
+    content += `<p>قيمة / رصيد الفاتورة: <b>${amt} شيكل</b></p>`;
+    content += `<p>إجمالي المخصوم: <b style="color:#27ae60;">${paid} شيكل</b> | المتبقي غير المخصوم: <b style="color:#f39c12;">${rem} شيكل</b></p>`;
+    if (inv.notes) content += `<p>ملاحظات: ${inv.notes}</p>`;
+    content += `<hr><table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;text-align:right;">`;
+    content += `<tr style="background:#16a085; color:white;"><th>التاريخ</th><th>الحساب في الحصالة</th><th>المبلغ المخصوم</th><th>ملاحظات</th></tr>`;
+
+    if (!Array.isArray(inv.payments) || inv.payments.length === 0) {
+        content += `<tr><td colspan="4" style="text-align:center; padding:15px;">لا توجد خصومات مسجلة على هذه الفاتورة</td></tr>`;
+    } else {
+        inv.payments.forEach(p => {
+            content += `<tr><td>${p.date}</td><td><b>${p.accountName}</b></td><td style="color:#27ae60; font-weight:bold;">${p.amount} شيكل</td><td>${p.notes || ''}</td></tr>`;
+        });
+    }
+    content += `</table>`;
+
+    const w = window.open('', '_blank');
+    w.document.write(`<html dir="rtl"><head><title>كشف فاتورة - ${inv.title}</title></head><body style="font-family:Tahoma; padding:20px;">${content}</body></html>`);
+    w.document.close();
+    w.print();
+}
+
+function addPaymentToPiggyInvoice(inv, accId, amount, note) {
+    const acc = piggyCustomers.find(item => item.id === accId);
+    if (!acc) {
+        alert('يرجى اختيار حساب صحيح من داخل الحصالة');
+        return false;
+    }
+    if ((acc.balance || 0) < amount) {
+        alert(`⚠️ رصيد حساب (${acc.name}) غير كافٍ للخصم!\nالرصيد المتاح: ${acc.balance} شيكل | المبلغ المطلوب: ${amount} شيكل`);
+        return false;
+    }
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('ar-EG');
+    const paymentId = now.getTime() + Math.floor(Math.random() * 1000);
+
+    acc.balance -= amount;
+    if (!Array.isArray(acc.transactions)) acc.transactions = [];
+    acc.transactions.unshift({
+        type: 'payment',
+        amount: amount,
+        date: dateStr,
+        timestamp: now.getTime(),
+        notes: `خصم فاتورة (${inv.title})${note ? ' - ' + note : ''} | المتبقي بالحساب: ${acc.balance}`
+    });
+
+    if (!Array.isArray(inv.payments)) inv.payments = [];
+    inv.payments.push({
+        id: paymentId,
+        accountId: acc.id,
+        accountName: acc.name,
+        amount: amount,
+        date: dateStr,
+        notes: note || ''
+    });
+
+    refreshInvoiceStatus(inv);
+    return true;
+}
+
+function togglePreviewInvAccount() {
+    const type = document.getElementById('prev-inv-type').value;
+    const show = (type === 'deduct');
+    document.getElementById('prev-inv-account-group').style.display = show ? 'block' : 'none';
+    document.getElementById('prev-inv-deduct-amt-group').style.display = show ? 'block' : 'none';
+}
+
+function fillPreviewInvAccountSelect(selectedAccId) {
+    const sel = document.getElementById('prev-inv-account');
+    sel.innerHTML = '';
+    if (piggyCustomers.length === 0) {
+        sel.innerHTML = '<option value="">لا توجد حسابات داخل الحصالة</option>';
+        return;
+    }
+    piggyCustomers.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = `${c.name} (الرصيد: ${c.balance} شيكل)`;
+        if (String(c.id) === String(selectedAccId)) opt.selected = true;
+        sel.appendChild(opt);
+    });
+}
+
+function closeInvoicePreviewModal() {
+    document.getElementById('invoice-preview-modal').style.display = 'none';
+    document.getElementById('sms-overlay').style.display = 'none';
+}
+
+function savePiggyInvoice() {
+    const title = document.getElementById('piggy-inv-title').value.trim();
+    const amount = parseInt(document.getElementById('piggy-inv-amount').value);
+    const invType = document.getElementById('piggy-inv-type').value;
+    const accId = document.getElementById('piggy-inv-account').value;
+    const rawDeductAmt = document.getElementById('piggy-inv-deduct-amt').value;
+    const notes = document.getElementById('piggy-inv-notes').value.trim();
+
+    if (!title) { alert('أدخل بيان الفاتورة'); return; }
+    if (!amount || amount <= 0) { alert('أدخل قيمة الفاتورة بشكل صحيح'); return; }
+
+    document.getElementById('prev-inv-title').value = title;
+    document.getElementById('prev-inv-amount').value = amount;
+    document.getElementById('prev-inv-type').value = invType;
+    fillPreviewInvAccountSelect(accId);
+    togglePreviewInvAccount();
+    document.getElementById('prev-inv-deduct-amt').value = rawDeductAmt;
+    document.getElementById('prev-inv-notes').value = notes;
+
+    document.getElementById('sms-overlay').style.display = 'block';
+    document.getElementById('invoice-preview-modal').style.display = 'block';
+}
+
+function confirmSavePiggyInvoice() {
+    const title = document.getElementById('prev-inv-title').value.trim();
+    const amount = parseInt(document.getElementById('prev-inv-amount').value);
+    const invType = document.getElementById('prev-inv-type').value;
+    const accId = parseInt(document.getElementById('prev-inv-account').value);
+    const rawDeductAmt = document.getElementById('prev-inv-deduct-amt').value;
+    const notes = document.getElementById('prev-inv-notes').value.trim();
+
+    if (!title) { alert('أدخل بيان الفاتورة'); return; }
+    if (!amount || amount <= 0) { alert('أدخل قيمة الفاتورة بشكل صحيح'); return; }
+
+    let deductAmt = 0;
+    if (invType === 'deduct') {
+        if (piggyCustomers.length === 0) { alert('أضف حساباً داخل الحصالة أولاً'); return; }
+        deductAmt = rawDeductAmt ? parseInt(rawDeductAmt) : amount;
+        if (!deductAmt || deductAmt <= 0) { alert('أدخل مبلغ الخصم بشكل صحيح'); return; }
+        if (deductAmt > amount) { alert('مبلغ الخصم أكبر من قيمة الفاتورة'); return; }
+    }
+
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('ar-EG');
+    const inv = {
+        id: now.getTime(),
+        title,
+        amount,
+        status: 'deferred',
+        payments: [],
+        notes,
+        date: dateStr
+    };
+
+    if (invType === 'deduct') {
+        if (!addPaymentToPiggyInvoice(inv, accId, deductAmt, notes)) return;
+        savePiggyData();
+    }
+
+    piggyInvoices.unshift(inv);
+    savePiggyInvoices();
+
+    closeInvoicePreviewModal();
+
+    document.getElementById('piggy-inv-title').value = '';
+    document.getElementById('piggy-inv-amount').value = '';
+    document.getElementById('piggy-inv-deduct-amt').value = '';
+    document.getElementById('piggy-inv-notes').value = '';
+
+    fillPiggyInvAccountSelect();
+    renderPiggyInvoices();
+    alert(deductAmt > 0 ? `تم حفظ الفاتورة وخصم (${deductAmt} شيكل) ✅` : `تم حفظ الفاتورة كمؤجلة ✅`);
+}
+
+function addExtraDeductionToInvoice(invId) {
+    const inv = piggyInvoices.find(item => item.id === invId);
+    if (!inv) return;
+    if (piggyCustomers.length === 0) { alert('لا توجد حسابات داخل الحصالة للخصم منها'); return; }
+
+    const paid = getInvoiceDeductedTotal(inv);
+    const remaining = Math.max(0, inv.amount - paid);
+
+    const choices = piggyCustomers.map((c, i) => `${i + 1} - ${c.name} (${c.balance} شيكل)`).join('\n');
+    const pick = prompt(`اختر رقم الحساب من الحصالة (المتبقي على الفاتورة: ${remaining} شيكل):\n${choices}`, '1');
+    if (pick === null) return;
+
+    const idx = parseInt(pick) - 1;
+    const acc = piggyCustomers[idx];
+    if (!acc) { alert('اختيار غير صحيح'); return; }
+
+    if ((acc.balance || 0) <= 0) {
+        alert(`⚠️ رصيد حساب (${acc.name}) يساوي ${acc.balance} شيكل ولا يكفي للخصم.`);
+        return;
+    }
+
+    const suggestedAmt = remaining > 0 ? Math.min(remaining, acc.balance) : acc.balance;
+    const amtInput = prompt(`أدخل مبلغ الخصم من حساب (${acc.name}) (المتاح: ${acc.balance} شيكل):`, String(suggestedAmt));
+    if (amtInput === null) return;
+    const amt = parseInt(amtInput);
+    if (!amt || amt <= 0) { alert('مبلغ غير صحيح'); return; }
+
+    const noteInput = prompt('ملاحظة للخصم (اختياري):', '') || '';
+
+    if (addPaymentToPiggyInvoice(inv, acc.id, amt, noteInput)) {
+        savePiggyData();
+        savePiggyInvoices();
+        fillPiggyInvAccountSelect();
+        renderPiggyInvoices();
+        alert(`تم خصم (${amt} شيكل) من حساب (${acc.name}) ✅`);
+    }
+}
+
+function editInvoicePayment(invId, paymentId) {
+    const inv = piggyInvoices.find(item => item.id === invId);
+    if (!inv || !Array.isArray(inv.payments)) return;
+    const pay = inv.payments.find(p => p.id === paymentId);
+    if (!pay) return;
+
+    const newAmtInput = prompt('تعديل مبلغ الخصم (شيكل):', String(pay.amount));
+    if (newAmtInput === null) return;
+    const newAmt = parseInt(newAmtInput);
+    if (!newAmt || newAmt <= 0) { alert('مبلغ غير صحيح'); return; }
+
+    const choices = piggyCustomers.map((c, i) => `${i + 1} - ${c.name} (${c.balance} شيكل)`).join('\n');
+    const currentAccIdx = piggyCustomers.findIndex(c => c.id === pay.accountId);
+    const pick = prompt(`اختر الحساب المخصوم منه:\n${choices}`, currentAccIdx >= 0 ? String(currentAccIdx + 1) : '1');
+    if (pick === null) return;
+
+    const targetAcc = piggyCustomers[parseInt(pick) - 1];
+    if (!targetAcc) { alert('اختيار الحساب غير صحيح'); return; }
+
+    const oldAcc = piggyCustomers.find(c => c.id === pay.accountId);
+
+    if (oldAcc && oldAcc.id === targetAcc.id) {
+        const diff = newAmt - pay.amount;
+        if (diff > 0 && (oldAcc.balance || 0) < diff) {
+            alert(`⚠️ رصيد حساب (${oldAcc.name}) غير كافٍ لزيادة الخصم!\nالمتاح: ${oldAcc.balance} شيكل | الزيادة المطلوبة: ${diff} شيكل`);
+            return;
+        }
+    } else {
+        if ((targetAcc.balance || 0) < newAmt) {
+            alert(`⚠️ رصيد حساب (${targetAcc.name}) غير كافٍ للخصم!\nالمتاح: ${targetAcc.balance} شيكل | المطلوب: ${newAmt} شيكل`);
+            return;
+        }
+    }
+
+    const newNote = prompt('تعديل ملاحظة الخصم:', pay.notes || '');
+    if (newNote === null) return;
+
+    const now = new Date();
+
+    if (oldAcc && oldAcc.id === targetAcc.id) {
+        const diff = newAmt - pay.amount;
+        oldAcc.balance -= diff;
+        if (!Array.isArray(oldAcc.transactions)) oldAcc.transactions = [];
+        oldAcc.transactions.unshift({
+            type: diff >= 0 ? 'payment' : 'debt',
+            amount: Math.abs(diff),
+            date: now.toLocaleDateString('ar-EG'),
+            timestamp: now.getTime(),
+            notes: `تعديل خصم فاتورة (${inv.title}) من ${pay.amount} إلى ${newAmt}`
+        });
+    } else {
+        if (oldAcc) {
+            oldAcc.balance += pay.amount;
+            if (!Array.isArray(oldAcc.transactions)) oldAcc.transactions = [];
+            oldAcc.transactions.unshift({
+                type: 'debt',
+                amount: pay.amount,
+                date: now.toLocaleDateString('ar-EG'),
+                timestamp: now.getTime(),
+                notes: `إرجاع خصم فاتورة (${inv.title}) بعد نقله لحساب آخر`
+            });
+        }
+        targetAcc.balance -= newAmt;
+        if (!Array.isArray(targetAcc.transactions)) targetAcc.transactions = [];
+        targetAcc.transactions.unshift({
+            type: 'payment',
+            amount: newAmt,
+            date: now.toLocaleDateString('ar-EG'),
+            timestamp: now.getTime(),
+            notes: `خصم فاتورة (${inv.title}) بعد التعديل`
+        });
+    }
+
+    pay.accountId = targetAcc.id;
+    pay.accountName = targetAcc.name;
+    pay.amount = newAmt;
+    pay.notes = newNote;
+
+    refreshInvoiceStatus(inv);
+    savePiggyData();
+    savePiggyInvoices();
+    fillPiggyInvAccountSelect();
+    renderPiggyInvoices();
+    alert('تم تعديل الدفعة وتحديث أرصدة الحصالة بنجاح ✅');
+}
+
+function deleteInvoicePayment(invId, paymentId) {
+    const inv = piggyInvoices.find(item => item.id === invId);
+    if (!inv || !Array.isArray(inv.payments)) return;
+    const payIdx = inv.payments.findIndex(p => p.id === paymentId);
+    if (payIdx === -1) return;
+    const pay = inv.payments[payIdx];
+
+    if (!confirm(`حذف خصم (${pay.amount} شيكل) من حساب (${pay.accountName}) وإرجاعه لرصيد الحساب؟`)) return;
+
+    const now = new Date();
+    const acc = piggyCustomers.find(c => c.id === pay.accountId);
+    if (acc) {
+        acc.balance += pay.amount;
+        if (!Array.isArray(acc.transactions)) acc.transactions = [];
+        acc.transactions.unshift({
+            type: 'debt',
+            amount: pay.amount,
+            date: now.toLocaleDateString('ar-EG'),
+            timestamp: now.getTime(),
+            notes: `إلغاء خصم فاتورة (${inv.title})`
+        });
+    }
+
+    inv.payments.splice(payIdx, 1);
+    refreshInvoiceStatus(inv);
+    savePiggyData();
+    savePiggyInvoices();
+    fillPiggyInvAccountSelect();
+    renderPiggyInvoices();
+}
+
+function editPiggyInvoiceDetails(invId) {
+    const inv = piggyInvoices.find(item => item.id === invId);
+    if (!inv) return;
+
+    const newTitle = prompt('تعديل بيان الفاتورة:', inv.title);
+    if (newTitle === null || !newTitle.trim()) return;
+
+    const newAmtInput = prompt('تعديل رصيد / قيمة الفاتورة الكلي (شيكل):', String(inv.amount));
+    if (newAmtInput === null) return;
+    const newAmt = parseInt(newAmtInput);
+    if (!newAmt || newAmt <= 0) { alert('قيمة الفاتورة غير صحيحة'); return; }
+
+    const newNotes = prompt('تعديل ملاحظات الفاتورة:', inv.notes || '');
+    if (newNotes === null) return;
+
+    inv.title = newTitle.trim();
+    inv.amount = newAmt;
+    inv.notes = newNotes;
+    refreshInvoiceStatus(inv);
+
+    savePiggyInvoices();
+    renderPiggyInvoices();
+    alert('تم تعديل الفاتورة وتحديث رصيدها بنجاح ✅');
+}
+
+function deletePiggyInvoice(invId) {
+    if (!confirm('هل تريد حذف هذه الفاتورة من سجل فواتير الحصالة؟')) return;
+    piggyInvoices = piggyInvoices.filter(item => item.id !== invId);
+    savePiggyInvoices();
+    renderPiggyInvoices();
+}
+
+function renderPiggyInvoices() {
+    const listDiv = document.getElementById('piggy-invoices-list');
+    let totalDeducted = 0;
+    let totalRemaining = 0;
+
+    piggyInvoices.forEach(inv => {
+        const paid = getInvoiceDeductedTotal(inv);
+        totalDeducted += paid;
+        totalRemaining += Math.max(0, (inv.amount || 0) - paid);
+    });
+
+    document.getElementById('piggy-inv-count').textContent = piggyInvoices.length;
+    document.getElementById('piggy-inv-deducted').textContent = totalDeducted + ' شيكل';
+    document.getElementById('piggy-inv-deferred').textContent = totalRemaining + ' شيكل';
+
+    if (piggyInvoices.length === 0) {
+        listDiv.innerHTML = '<div style="text-align:center; padding:20px; color:#7f8c8d;">لا توجد فواتير مسجلة في الحصالة بعد.</div>';
+        return;
+    }
+
+    listDiv.innerHTML = piggyInvoices.map(inv => {
+        const paid = getInvoiceDeductedTotal(inv);
+        const remaining = Math.max(0, (inv.amount || 0) - paid);
+
+        let statusBadge = '';
+        if (remaining === 0 && paid > 0) {
+            statusBadge = `<span style="color:#27ae60; font-weight:bold;">مسددة/مخصومة بالكامل (${inv.amount} شيكل)</span>`;
+        } else if (paid > 0 && remaining > 0) {
+            statusBadge = `<span style="color:#2980b9; font-weight:bold;">مخصوم: ${paid} | متبقي: ${remaining} شيكل</span>`;
+        } else {
+            statusBadge = `<span style="color:#f39c12; font-weight:bold;">مؤجلة / متبقي: ${inv.amount} شيكل</span>`;
+        }
+
+        const paymentsHtml = Array.isArray(inv.payments) && inv.payments.length > 0
+            ? `<div style="margin-top:8px;">
+                <div style="font-size:13px; font-weight:bold; color:#2c3e50;">الخصومات / الدفعات من حسابات الحصالة:</div>
+                ${inv.payments.map(p => `
+                    <div class="inv-payment-row">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span>حساب: <b>${p.accountName}</b> — <b style="color:#27ae60;">${p.amount} شيكل</b> (${p.date})</span>
+                            <div>
+                                <button class="edit-btn" style="padding:3px 7px; font-size:12px;" onclick="editInvoicePayment(${inv.id}, ${p.id})">تعديل</button>
+                                <button class="delete-btn" style="padding:3px 7px; font-size:12px;" onclick="deleteInvoicePayment(${inv.id}, ${p.id})">حذف</button>
+                            </div>
+                        </div>
+                        ${p.notes ? `<div style="font-size:12px; color:#666; margin-top:4px;">ملاحظة: ${p.notes}</div>` : ''}
+                    </div>
+                `).join('')}
+               </div>`
+            : '';
+
+        return `
+            <div class="invoice-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px; flex-wrap:wrap;">
+                    <b>🧾 ${inv.title} (الرصيد: ${inv.amount} شيكل)</b>
+                    ${statusBadge}
+                </div>
+                <div style="font-size:13px; color:#555; margin-bottom:6px;">التاريخ: ${inv.date}</div>
+                ${inv.notes ? `<div style="font-size:12px; color:#666; margin-bottom:8px;">ملاحظات: ${inv.notes}</div>` : ''}
+                <div>
+                    <button class="btn btn-add" style="padding:5px 10px; font-size:13px; margin:0 0 0 5px;" onclick="addExtraDeductionToInvoice(${inv.id})">✂️ خصم من حساب</button>
+                    <button class="edit-btn" style="padding:5px 10px; font-size:13px; margin:0 0 0 5px;" onclick="editPiggyInvoiceDetails(${inv.id})">✏️ تعديل الفاتورة</button>
+                    <button class="btn" style="padding:5px 10px; font-size:13px; margin:0 0 0 5px; background:#34495e;" onclick="exportSinglePiggyInvoicePDF(${inv.id})">📄 كشف الفاتورة</button>
+                    <button class="delete-btn" style="padding:5px 10px; font-size:13px;" onclick="deletePiggyInvoice(${inv.id})">حذف</button>
+                </div>
+                ${paymentsHtml}
+            </div>
+        `;
+    }).join('');
+}
+
+function openAddPiggyPage() {
+    hideAllPages();
+    addPiggyForm.style.display = 'block';
+}
+
+function exportAllPiggyPDF() {
+    const totalPiggy = piggyCustomers.reduce((s, c) => s + c.balance, 0);
+    const nowStr = new Date().toLocaleDateString('ar-EG');
+    let content = `<h1 style="text-align:center; color:#8e44ad;">وفا نت - كشف حساب عام للحصالة (معزول عن الدين العام)</h1>`;
+    content += `<p style="text-align:center; font-size:16px;">تاريخ الكشف: <b>${nowStr}</b></p>`;
+    content += `<div style="background:#f8f9fa; padding:10px; margin-bottom:15px; text-align:center; font-size:18px; font-weight:bold;">عدد الأسماء: ${piggyCustomers.length} | مجموع الحصالة: ${totalPiggy} شيكل</div>`;
+    content += `<table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;text-align:right;">`;
+    content += `<tr style="background:#8e44ad; color:white;"><th>الاسم</th><th>رقم الهاتف</th><th>الرصيد في الحصالة</th></tr>`;
+
+    if (piggyCustomers.length === 0) {
+        content += `<tr><td colspan="3" style="text-align:center; padding:15px;">لا توجد أسماء مسجلة في الحصالة</td></tr>`;
+    } else {
+        piggyCustomers.forEach(c => {
+            content += `<tr><td><b>${c.name}</b></td><td>${c.phone || 'غير مسجل'}</td><td style="color:#8e44ad; font-weight:bold;">${c.balance} شيكل</td></tr>`;
+        });
+    }
+    content += `</table>`;
+
+    const w = window.open('', '_blank');
+    w.document.write(`<html dir="rtl"><head><title>كشف حساب عام للحصالة</title></head><body style="font-family:Tahoma; padding:20px;">${content}</body></html>`);
+    w.document.close();
+    w.print();
+}
+
+document.getElementById('export-piggy-customer-btn').onclick = () => {
+    const c = piggyCustomers.find(item => item.id === currentPiggyId);
+    if (!c) return;
+    const nowStr = new Date().toLocaleDateString('ar-EG');
+    let content = `<h1 style="text-align:center; color:#8e44ad;">كشف حساب (الحصالة) - ${c.name}</h1>`;
+    content += `<p style="text-align:center; font-size:15px;">تاريخ الكشف: <b>${nowStr}</b></p>`;
+    content += `<p>رقم الهاتف: <b>${c.phone || 'غير مسجل'}</b></p>`;
+    content += `<p>الرصيد الحالي في الحصالة: <b style="color:#8e44ad;">${c.balance} شيكل</b></p><hr>`;
+    content += `<table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;text-align:right;">`;
+    content += `<tr style="background:#8e44ad; color:white;"><th>التاريخ</th><th>المبلغ</th><th>النوع</th><th>ملاحظات</th></tr>`;
+
+    if (!c.transactions || c.transactions.length === 0) {
+        content += `<tr><td colspan="4" style="text-align:center; padding:15px;">لا توجد معاملات مسجلة لهذا الاسم</td></tr>`;
+    } else {
+        c.transactions.forEach(tx => {
+            const typeText = tx.type === 'debt' ? 'إضافة' : 'خصم / سداد';
+            const color = tx.type === 'debt' ? 'green' : 'red';
+            content += `<tr><td>${tx.date}</td><td style="color:${color}; font-weight:bold;">${tx.amount} شيكل</td><td>${typeText}</td><td>${tx.notes || ''}</td></tr>`;
+        });
+    }
+    content += '</table>';
+
+    const w = window.open('', '_blank');
+    w.document.write(`<html dir="rtl"><head><title>كشف حساب الحصالة - ${c.name}</title></head><body style="font-family:Tahoma; padding:20px;">${content}</body></html>`);
+    w.document.close();
+    w.print();
+};
+
+function updatePiggyCustomerList() {
+    const term = piggySearchInput.value.toLowerCase();
+    const list = document.getElementById('piggy-customer-list');
+    list.innerHTML = '';
+
+    piggyCustomers
+        .filter(c => c.name.toLowerCase().includes(term) || (c.phone && c.phone.includes(term)))
+        .forEach(c => {
+            const li = document.createElement('li');
+            li.className = 'customer-item';
+            li.innerHTML = `<span class="customer-name">${c.name}</span><span class="customer-balance" style="color:#8e44ad;">${c.balance} شيكل</span>`;
+            li.onclick = () => showPiggyDetail(c.id);
+            list.appendChild(li);
+        });
+
+    document.getElementById('piggy-total-amount').textContent = piggyCustomers.reduce((s, c) => s + c.balance, 0) + ' شيكل';
+    document.getElementById('piggy-total-count').textContent = piggyCustomers.length;
+}
+
+function showPiggyDetail(id) {
+    currentPiggyId = id;
+    const c = piggyCustomers.find(item => item.id === id);
+    if (!c) return;
+    hideAllPages();
+    piggyDetail.style.display = 'block';
+    document.getElementById('piggy-detail-name').textContent = c.name;
+    document.getElementById('piggy-detail-phone').textContent = c.phone || '';
+    document.getElementById('piggy-detail-balance').textContent = c.balance + ' شيكل';
+    showPiggyTransactions();
+}
+
+function showPiggyTransactions() {
+    const c = piggyCustomers.find(item => item.id === currentPiggyId);
+    if (!c) return;
+    piggyTransactionList.innerHTML = '';
+    c.transactions?.forEach((tx, index) => {
+        const div = document.createElement('div');
+        div.className = 'transaction-item';
+        const colorClass = tx.type === 'debt' ? 'transaction-amount-debt' : 'transaction-amount-payment';
+        div.innerHTML = `<div>${tx.date} - ${tx.notes || ''}</div><div class="${colorClass}">${tx.type === 'debt' ? '+' : '-'} ${tx.amount} شيكل</div><div style="margin-top:5px;"><button class="edit-btn" onclick="editPiggyTx(${index})">تعديل</button><button class="delete-btn" onclick="deletePiggyTx(${index})">حذف</button></div>`;
+        piggyTransactionList.appendChild(div);
+    });
+}
+
+function editPiggyTx(idx) {
+    const c = piggyCustomers.find(item => item.id === currentPiggyId);
+    const tx = c.transactions[idx];
+    const newAmt = prompt("المبلغ الجديد:", tx.amount);
+    if (newAmt === null) return;
+    const newNote = prompt("الملاحظة الجديدة:", tx.notes || "");
+    if (newNote === null) return;
+
+    if (tx.type === 'debt') c.balance -= tx.amount;
+    else c.balance += tx.amount;
+    tx.amount = parseInt(newAmt) || 0;
+    tx.notes = newNote;
+    if (tx.type === 'debt') c.balance += tx.amount;
+    else c.balance -= tx.amount;
+    savePiggyData();
+    showPiggyDetail(currentPiggyId);
+}
+
+function deletePiggyTx(idx) {
+    if (!confirm('هل تريد حذف هذه المعاملة من الحصالة؟')) return;
+    const c = piggyCustomers.find(item => item.id === currentPiggyId);
+    const tx = c.transactions[idx];
+    if (tx.type === 'debt') c.balance -= tx.amount;
+    else c.balance += tx.amount;
+    c.transactions.splice(idx, 1);
+    savePiggyData();
+    showPiggyDetail(currentPiggyId);
+}
+
+document.getElementById('save-piggy-btn').onclick = () => {
+    const name = document.getElementById('new-piggy-name').value.trim();
+    const phone = document.getElementById('new-piggy-phone').value.trim();
+    const bal = parseInt(document.getElementById('new-piggy-initial').value) || 0;
+    if (!name) { alert('أدخل الاسم'); return; }
+    const now = new Date();
+    piggyCustomers.push({
+        id: Date.now(),
+        name,
+        phone,
+        balance: bal,
+        transactions: bal > 0 ? [{ type: 'debt', amount: bal, date: now.toLocaleDateString('ar-EG'), timestamp: now.getTime(), notes: 'رصيد ابتدائي في الحصالة' }] : []
+    });
+    savePiggyData();
+    document.getElementById('new-piggy-name').value = '';
+    document.getElementById('new-piggy-phone').value = '';
+    document.getElementById('new-piggy-initial').value = '';
+    openPiggyBankPage();
+};
+
+document.getElementById('piggy-add-amount-btn').onclick = () => { hidePiggyForms(); document.getElementById('piggy-add-form').style.display = 'block'; };
+document.getElementById('save-piggy-add-btn').onclick = () => {
+    const amtField = document.getElementById('piggy-tx-add-amount');
+    const notesField = document.getElementById('piggy-tx-add-notes');
+    const amt = parseInt(amtField.value);
+    if (!amt) return;
+    const c = piggyCustomers.find(item => item.id === currentPiggyId);
+    const now = new Date();
+    c.balance += amt;
+    c.transactions.unshift({ type: 'debt', amount: amt, date: now.toLocaleDateString('ar-EG'), timestamp: now.getTime(), notes: notesField.value });
+    savePiggyData();
+    amtField.value = '';
+    notesField.value = '';
+    showPiggyDetail(currentPiggyId);
+};
+
+document.getElementById('piggy-pay-amount-btn').onclick = () => { hidePiggyForms(); document.getElementById('piggy-pay-form').style.display = 'block'; };
+document.getElementById('save-piggy-pay-btn').onclick = () => {
+    const amtField = document.getElementById('piggy-tx-pay-amount');
+    const notesField = document.getElementById('piggy-tx-pay-notes');
+    const amt = parseInt(amtField.value);
+    if (!amt) return;
+    const c = piggyCustomers.find(item => item.id === currentPiggyId);
+    const now = new Date();
+    c.balance -= amt;
+    c.transactions.unshift({ type: 'payment', amount: amt, date: now.toLocaleDateString('ar-EG'), timestamp: now.getTime(), notes: notesField.value });
+    savePiggyData();
+    amtField.value = '';
+    notesField.value = '';
+    showPiggyDetail(currentPiggyId);
+};
+
+document.getElementById('piggy-edit-btn').onclick = () => {
+    hidePiggyForms();
+    const c = piggyCustomers.find(item => item.id === currentPiggyId);
+    document.getElementById('piggy-edit-name-field').value = c.name;
+    document.getElementById('piggy-edit-phone-field').value = c.phone || '';
+    document.getElementById('piggy-edit-form').style.display = 'block';
+};
+document.getElementById('save-piggy-edit-btn').onclick = () => {
+    const c = piggyCustomers.find(item => item.id === currentPiggyId);
+    c.name = document.getElementById('piggy-edit-name-field').value;
+    c.phone = document.getElementById('piggy-edit-phone-field').value;
+    savePiggyData();
+    showPiggyDetail(currentPiggyId);
+};
+
+document.getElementById('piggy-delete-btn').onclick = () => {
+    if (!confirm('هل تريد حذف هذا الاسم من الحصالة نهائياً؟')) return;
+    piggyCustomers = piggyCustomers.filter(item => item.id !== currentPiggyId);
+    savePiggyData();
+    openPiggyBankPage();
+};
+
+document.getElementById('piggy-sms-btn').onclick = () => {
+    const c = piggyCustomers.find(item => item.id === currentPiggyId);
+    if (!c.phone) { alert('لا يوجد رقم هاتف'); return; }
+    const msg = `السلام عليكم : ${c.name}، رصيدكم المسجل في الحصالة هو: ${c.balance} شيكل وفا نت .`;
+    window.location.href = `sms:${c.phone}?body=${encodeURIComponent(msg)}`;
+};
+
+document.getElementById('move-to-piggy-btn').onclick = () => {
+    const c = customers.find(item => item.id === currentCustomerId);
+    if (!c) return;
+    if (!confirm(`⚠️ هل أنت متأكد من نقل الزبون (${c.name}) برصيده (${c.balance} شيكل) من الدين العام إلى الحصالة؟ سيتم إخراجه من الدين العام.`)) return;
+
+    const now = new Date();
+    const movedCopy = {
+        id: Date.now(),
+        name: c.name,
+        phone: c.phone || '',
+        balance: c.balance,
+        transactions: Array.isArray(c.transactions) ? [...c.transactions] : []
+    };
+    movedCopy.transactions.unshift({
+        type: 'debt',
+        amount: 0,
+        date: now.toLocaleDateString('ar-EG'),
+        timestamp: now.getTime(),
+        notes: `منقول من الدين العام (الرصيد المنقول: ${c.balance} شيكل)`
+    });
+
+    piggyCustomers.unshift(movedCopy);
+    customers = customers.filter(item => item.id !== currentCustomerId);
+
+    savePiggyData();
+    saveData();
+    alert(`تم نقل (${c.name}) إلى الحصالة بنجاح ✅`);
+    showMainPage();
+};
+
+document.getElementById('move-to-general-btn').onclick = () => {
+    const c = piggyCustomers.find(item => item.id === currentPiggyId);
+    if (!c) return;
+    if (!confirm(`⚠️ هل أنت متأكد من إعادة (${c.name}) برصيده (${c.balance} شيكل) من الحصالة إلى الدين العام؟`)) return;
+
+    const now = new Date();
+    const generalCopy = {
+        id: Date.now(),
+        name: c.name,
+        phone: c.phone || '',
+        balance: c.balance,
+        transactions: Array.isArray(c.transactions) ? [...c.transactions] : []
+    };
+    generalCopy.transactions.unshift({
+        type: 'debt',
+        amount: 0,
+        date: now.toLocaleDateString('ar-EG'),
+        timestamp: now.getTime(),
+        notes: `معاد من الحصالة إلى الدين العام`
+    });
+
+    customers.unshift(generalCopy);
+    piggyCustomers = piggyCustomers.filter(item => item.id !== currentPiggyId);
+
+    savePiggyData();
+    saveData();
+    alert(`تمت إعادة (${c.name}) إلى الدين العام بنجاح ✅`);
+    showMainPage();
+};
+
+piggySearchInput.oninput = updatePiggyCustomerList;
+
+function autoTelegramBackup() {
+    const backupData = JSON.stringify(buildFullBackupData());
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-GB').replace(/\//g, '-');
+    const timeStr = now.getHours() + "-" + now.getMinutes();
+    const fileName = `WafaNet_AutoBackup_${dateStr}_${timeStr}.json`;
+    const blob = new Blob([backupData], {type: 'application/json'});
+
+    const botToken = "8756329793:AAFii2IgLXDzm6tQgzrG_P0ekjnoHRvy_U4";
+    const chatId = "6485768186";
+    
+    const formData = new FormData();
+    formData.append("chat_id", chatId);
+    formData.append("document", blob, fileName);
+    const captionText = `🔄 نسخة احتياطية صامتة تلقائية (وفا نت)\n📅 التاريخ: ${now.toLocaleDateString('ar-EG')}\n⏰ الوقت: ${now.toLocaleTimeString('ar-EG')}\n👥 عدد الزبائن: ${customers.length}\n💰 إجمالي الديون: ${document.getElementById('total-amount').textContent}`;
+    formData.append("caption", captionText);
+
+    fetch(`https://api.telegram.org/bot${botToken}/sendDocument`, { method: "POST", body: formData }).catch(err => {});
+}
+
+function saveData(){ 
+    localStorage.setItem('debtCustomers', JSON.stringify(customers));
+    localStorage.setItem('deletedDebtCustomers', JSON.stringify(deletedCustomers));
+    localStorage.setItem('deletedTransactionsList', JSON.stringify(deletedTransactions));
+    const lastBackup = localStorage.getItem('lastAutoBackup') || 0;
+    const nowTime = new Date().getTime();
+    if(nowTime - lastBackup > 3600000) {
+        autoTelegramBackup();
+        localStorage.setItem('lastAutoBackup', nowTime);
+    }
+}
+
+function openTrashModal() {
+    closeNav();
+    updateTrashUI();
+    document.getElementById('sms-overlay').style.display = 'block';
+    document.getElementById('trash-modal').style.display = 'block';
+}
+
+function updateTrashUI() {
+    const modalListDiv = document.getElementById('trash-items-list');
+    
+    let combinedHTML = '';
+    
+    if(deletedCustomers.length === 0 && deletedTransactions.length === 0) {
+        combinedHTML = '<div style="text-align:center; padding:10px; color:#7f8c8d; font-size:14px;">سلة المحذوفات فارغة.</div>';
+    } else {
+        if(deletedCustomers.length > 0) {
+            combinedHTML += `<div style="font-weight:bold; color:#2c3e50; margin-bottom:5px; font-size:14px; background:#eee; padding:4px; text-align:right;">👥 الزبائن المحذوفون بالكامل:</div>`;
+            deletedCustomers.forEach((c, index) => {
+                combinedHTML += `<div style="padding:8px; border-bottom:1px solid #eee; font-size:13px; display:flex; justify-content:space-between; align-items:center; text-align:right;"><div><b>${c.name}</b> (${c.phone || 'بدون رقم'}) - <span style="color:#e74c3c;">${c.balance} شيكل</span></div><div><button class="btn" style="padding:3px 7px; margin:0; background:#27ae60; font-size:12px;" onclick="restoreCustomer(${index})">استعادة</button> <button class="delete-btn" style="padding:3px 7px; font-size:12px;" onclick="permanentDeleteCustomer(${index})">حذف نهائي</button></div></div>`;
+            });
+        }
+        
+        if(deletedTransactions.length > 0) {
+            combinedHTML += `<div style="font-weight:bold; color:#2c3e50; margin-top:10px; margin-bottom:5px; font-size:14px; background:#eee; padding:4px; text-align:right;">💳 المعاملات المفردة المحذوفة:</div>`;
+            deletedTransactions.forEach((tx, index) => {
+                const color = tx.type === 'debt' ? '#e74c3c' : '#27ae60';
+                const typeName = tx.type === 'debt' ? 'دين' : 'دفعة';
+                combinedHTML += `<div style="padding:8px; border-bottom:1px solid #eee; font-size:13px; display:flex; justify-content:space-between; align-items:center; text-align:right;"><div>الزبون: <b>${tx.customerName}</b> | <span style="color:${color}; font-weight:bold;">${typeName}: ${tx.amount} شيكل</span><br><span style="font-size:11px; color:#666;">حذف في: ${tx.deletedDate}</span></div><div><button class="btn" style="padding:3px 7px; margin:0 0 0 5px; background:#27ae60; font-size:12px;" onclick="restoreTransaction(${index})">استعادة</button><button class="delete-btn" style="padding:3px 7px; font-size:12px; background:#c0392b;" onclick="permanentDeleteTx(${index})">حذف نهائي</button></div></div>`;
+            });
+        }
+    }
+    
+    if(modalListDiv) modalListDiv.innerHTML = combinedHTML;
+}
+
+function restoreCustomer(index) {
+    const customerToRestore = deletedCustomers[index];
+    if(!confirm(`⚠️ هل أنت متأكد من رغبتك في استعادة الزبون (${customerToRestore.name}) إلى القائمة النشطة؟`)) return;
+    
+    const restored = deletedCustomers.splice(index, 1)[0];
+    customers.push(restored);
+    saveData();
+    updateCustomerList();
+    updateTrashUI();
+}
+
+function restoreTransaction(index) {
+    const txToRestore = deletedTransactions[index];
+    if(!confirm(`⚠️ هل أنت متأكد من رغبتك في استعادة هذه المعاملة (${txToRestore.amount} شيكل للزبون ${txToRestore.customerName})؟`)) return;
+    
+    const tx = deletedTransactions.splice(index, 1)[0];
+    
+    let targetCust = customers.find(c => c.name === tx.customerName);
+    if(targetCust) {
+        if(!targetCust.transactions) targetCust.transactions = [];
+        targetCust.transactions.unshift({
+            type: tx.type,
+            amount: tx.amount,
+            date: tx.date,
+            timestamp: new Date().getTime(),
+            notes: tx.notes ? tx.notes + " (مستعادة)" : "مستعادة من سلة المحذوفات"
+        });
+        
+        if(tx.type === 'debt') {
+            targetCust.balance += tx.amount;
+        } else {
+            targetCust.balance -= tx.amount;
+        }
+        
+        saveData();
+        updateCustomerList();
+        alert('تمت استعادة المعاملة وتعديل رصيد الزبون بنجاح ✅');
+    } else {
+        alert('⚠️ تنبيه: لم يتم العثور على الزبون النشط بهذا الاسم، تم إرجاع السجل ولكن يرجى التأكد.');
+    }
+    
+    updateTrashUI();
+}
+
+function permanentDeleteCustomer(index) {
+    if(!confirm('هل تريد حذف هذا الزبون نهائياً وبشكل قطعي؟')) return;
+    deletedCustomers.splice(index, 1);
+    saveData();
+    updateTrashUI();
+}
+
+function permanentDeleteTx(index) {
+    if(!confirm('هل تريد حذف هذا السجل نهائياً؟')) return;
+    deletedTransactions.splice(index, 1);
+    saveData();
+    updateTrashUI();
+}
+
+function getLateCustomers() {
+    let lateList = [];
+    const now = new Date().getTime();
+    const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+
+    customers.forEach(c => {
+        if (c.balance > 0 && c.transactions && c.transactions.length > 0) {
+            let lastDebtTime = null;
+
+            for (let i = 0; i < c.transactions.length; i++) {
+                if (c.transactions[i].type === 'debt') {
+                    lastDebtTime = c.transactions[i].timestamp || c.id;
+                    break;
+                }
+            }
+
+            let isLate = false;
+            if (lastDebtTime !== null) {
+                if ((now - lastDebtTime) > thirtyDaysMs) {
+                    isLate = true;
+                }
+            } else {
+                isLate = true;
+            }
+
+            if (isLate) {
+                let daysDiff = Math.floor((now - lastDebtTime) / (1000 * 60 * 60 * 24));
+                lateList.push({ name: c.name, phone: c.phone || '', balance: c.balance, days: daysDiff > 0 ? daysDiff : 30 });
+            }
+        }
+    });
+    return lateList;
+}
+
+function openLateCustomersModal() {
+    closeNav();
+    const late = getLateCustomers();
+    let totalLateBal = late.reduce((sum, item) => sum + item.balance, 0);
+    
+    document.getElementById('late-total-box').innerText = `عدد الزبائن: ${late.length} | إجمالي ديونهم المتأخرة: ${totalLateBal} شيكل`;
+    const listDiv = document.getElementById('late-items-list');
+    listDiv.innerHTML = '';
+    
+    if(late.length === 0) {
+        listDiv.innerHTML = '<div style="text-align:center; padding:15px; color:#27ae60; font-weight:bold;">رائع! لا توجد ديون متأخرة لأكثر من 30 يوماً.</div>';
+    } else {
+        late.forEach(l => {
+            const item = document.createElement('div');
+            item.style.cssText = "padding:8px; border-bottom:1px solid #eee; font-size:14px; text-align:right;";
+            item.innerHTML = `<b>${l.name}</b> (${l.phone}) - <span style="color:#e74c3c; font-weight:bold;">${l.balance} شيكل</span><br><span style="font-size:12px; color:#c0392b;">متأخر منذ ${l.days} يوماً تقريباً</span>`;
+            listDiv.appendChild(item);
+        });
+    }
+    
+    document.getElementById('sms-overlay').style.display = 'block';
+    document.getElementById('late-customers-modal').style.display = 'block';
+}
+
+function sendLateAlertsSMS() {
+    const late = getLateCustomers();
+    if(late.length === 0) { alert('لا يوجد زبائن متأخرين للإرسال'); return; }
+    
+    smsQueue = [];
+    late.forEach(l => {
+        if(l.phone) {
+            smsQueue.push({
+                name: l.name, 
+                phone: l.phone, 
+                body: `السلام عليكم ${l.name}، نذكركم بضرورة سداد الدين المتأخر لدى وفا نت بقيمة ${l.balance} شيكل`
+            });
+        }
+    });
+    
+    document.getElementById('late-customers-modal').style.display = 'none';
+    if(smsQueue.length > 0) {
+        showSmsModal();
+    } else {
+        document.getElementById('sms-overlay').style.display = 'none';
+        alert('لا توجد أرقام هواتف مسجلة للزبائن المتأخرين');
+    }
+}
+
+function downloadLatePDF() {
+    const late = getLateCustomers();
+    let totalLateBal = late.reduce((sum, item) => sum + item.balance, 0);
+    const nowStr = new Date().toLocaleDateString('ar-EG');
+    
+    let content = `<h1 style="text-align:center; color:#c0392b;">وفا نت - تقرير الديون المتأخرة (أكثر من 30 يوم)</h1>`;
+    content += `<p style="text-align:center; font-size:16px;">تاريخ التقرير: <b>${nowStr}</b></p>`;
+    content += `<div style="background:#f8f9fa; padding:10px; margin-bottom:15px; text-align:center; font-size:18px; font-weight:bold;">عدد الزبائن: ${late.length} | إجمالي الديون المتأخرة: ${totalLateBal} شيكل</div>`;
+    content += `<table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;text-align:right;">`;
+    content += `<tr style="background:#2c3e50; color:white;"><th>اسم الزبون</th><th>رقم الهاتف</th><th>المبلغ المتأخر</th><th>مدة التأخير</th></tr>`;
+    
+    if(late.length === 0) {
+        content += `<tr><td colspan="4" style="text-align:center; padding:15px;">لا توجد ديون متأخرة حالياً</td></tr>`;
+    } else {
+        late.forEach(l => {
+            content += `<tr><td><b>${l.name}</b></td><td>${l.phone || 'غير مسجل'}</td><td style="color:#e74c3c; font-weight:bold;">${l.balance} شيكل</td><td>منذ ${l.days} يوماً تقريباً</td></tr>`;
+        });
+    }
+    content += `</table>`;
+    
+    const w = window.open('','_blank');
+    w.document.write(`<html dir="rtl"><head><title>تقرير الديون المتأخرة</title></head><body style="font-family:Tahoma; padding:20px;">${content}</body></html>`);
+    w.document.close();
+    w.print();
+}
+
+function openReportModal(type) {
+    closeNav();
+    currentReportType = type;
+    document.getElementById('report-title').innerText = type === 'payment' ? 'تقرير الدفعات (من - إلى)' : 'تقرير الديون (من - إلى)';
+    document.getElementById('sms-overlay').style.display = 'block';
+    document.getElementById('report-modal').style.display = 'block';
+}
+
+function closeReportModal() {
+    document.getElementById('report-modal').style.display = 'none';
+    document.getElementById('sms-overlay').style.display = 'none';
+}
+
+function toggleCompareMode() {
+    const mode = document.getElementById('compare-mode').value;
+    document.getElementById('custom-compare-box').style.display = (mode === 'custom_range') ? 'flex' : 'none';
+}
+
+function openFinancialSummaryModal() {
+    closeNav();
+    const now = new Date();
+    const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    
+    document.getElementById('fin-from-date').value = firstDayOfMonth.toISOString().split('T')[0];
+    document.getElementById('fin-to-date').value = now.toISOString().split('T')[0];
+    document.getElementById('compare-mode').value = 'none';
+    document.getElementById('custom-compare-box').style.display = 'none';
+    
+    calculateFinancialSummary();
+    
+    document.getElementById('sms-overlay').style.display = 'block';
+    document.getElementById('financial-summary-modal').style.display = 'block';
+}
+
+function getRangeMetrics(fromStr, toStr) {
+    const fromDate = new Date(fromStr); fromDate.setHours(0,0,0,0);
+    const toDate = new Date(toStr); toDate.setHours(23,59,59,999);
+    
+    let totalPayments = 0;
+    let totalDebtsAdded = 0;
+    let paymentCount = 0;
+    let debtCount = 0;
+    
+    customers.forEach(c => {
+        c.transactions?.forEach(tx => {
+            if(tx.timestamp) {
+                const txDate = new Date(tx.timestamp);
+                if(txDate >= fromDate && txDate <= toDate) {
+                    if(tx.type === 'payment') {
+                        totalPayments += tx.amount;
+                        paymentCount++;
+                    } else if(tx.type === 'debt') {
+                        totalDebtsAdded += tx.amount;
+                        debtCount++;
+                    }
+                }
+            }
+        });
+    });
+    
+    return { totalPayments, totalDebtsAdded, netBalance: totalPayments - totalDebtsAdded, paymentCount, debtCount };
+}
+
+function calculateFinancialSummary() {
+    const fromStr = document.getElementById('fin-from-date').value;
+    const toStr = document.getElementById('fin-to-date').value;
+    if(!fromStr || !toStr) { alert('يرجى تحديد تاريخ البداية والنهاية'); return; }
+    
+    const currentMain = getRangeMetrics(fromStr, toStr);
+    
+    let html = `
+        <b>📅 الفترة الحالية:</b> من ${fromStr} إلى ${toStr}<br>
+        <hr style="border:0; border-top:1px solid #ddd; margin:6px 0;">
+        🟢 <b>التحصيلات:</b> <span style="color:#27ae60; font-weight:bold;">${currentMain.totalPayments} شيكل</span> (${currentMain.paymentCount} دفعة)<br>
+        🔴 <b>الديون الجديدة:</b> <span style="color:#e74c3c; font-weight:bold;">${currentMain.totalDebtsAdded} شيكل</span> (${currentMain.debtCount} عملية)<br>
+        🔵 <b>الصافي:</b> <span style="color:${currentMain.netBalance>=0?'#27ae60':'#e74c3c'}; font-weight:bold;">${currentMain.netBalance} شيكل</span>
+    `;
+    
+    const compareMode = document.getElementById('compare-mode').value;
+    if(compareMode !== 'none') {
+        let compFrom, compTo;
+        const mainFromDate = new Date(fromStr);
+        
+        if(compareMode === 'prev_month') {
+            const prevMonthEnd = new Date(mainFromDate);
+            prevMonthEnd.setDate(prevMonthEnd.getDate() - 1);
+            const prevMonthStart = new Date(prevMonthEnd.getFullYear(), prevMonthEnd.getMonth(), 1);
+            compFrom = prevMonthStart.toISOString().split('T')[0];
+            compTo = prevMonthEnd.toISOString().split('T')[0];
+        } else if(compareMode === 'custom_range') {
+            compFrom = document.getElementById('comp-from-date').value;
+            compTo = document.getElementById('comp-to-date').value;
+            if(!compFrom || !compTo) { alert('يرجى تحديد تواريخ فترة المقارنة المخصصة'); return; }
+        }
+        
+        const compMetrics = getRangeMetrics(compFrom, compTo);
+        const diffPayments = currentMain.totalPayments - compMetrics.totalPayments;
+        const diffNet = currentMain.netBalance - compMetrics.netBalance;
+        
+        html += `
+            <div class="comparison-box">
+                <b>📊 مقارنة مع الفترة (${compFrom} إلى ${compTo}):</b><br>
+                • تحصيلات الفترة المقارنة: <b>${compMetrics.totalPayments} شيكل</b><br>
+                • الفرق في التحصيلات: <span style="color:${diffPayments>=0?'#27ae60':'#e74c3c'}; font-weight:bold;">${diffPayments>=0?'+':''}${diffPayments} شيكل</span><br>
+                • الفرق في الصافي المالي: <span style="color:${diffNet>=0?'#27ae60':'#e74c3c'}; font-weight:bold;">${diffNet>=0?'+':''}${diffNet} شيكل</span>
+            </div>
+        `;
+    }
+    
+    document.getElementById('fin-results-box').innerHTML = html;
+}
+
+function downloadFinancialSummaryPDF() {
+    const resultsHtml = document.getElementById('fin-results-box').innerHTML;
+    let content = `<h1 style="text-align:center; color:#16a085;">وفا نت - تقرير إحصائيات ومقارنة الأداء المالي</h1>`;
+    content += `<div style="background:#f8f9fa; padding:15px; border-radius:5px; margin-top:20px; font-size:16px; line-height:1.8;">${resultsHtml}</div>`;
+    
+    const w = window.open('','_blank');
+    w.document.write(`<html dir="rtl"><head><title>إحصائيات ومقارنة الأرباح</title></head><body style="font-family:Tahoma; padding:20px;">${content}</body></html>`);
+    w.document.close();
+    w.print();
+}
+
+function getFilteredReportData() {
+    const fromStr = document.getElementById('report-from-date').value;
+    const toStr = document.getElementById('report-to-date').value;
+    if(!fromStr || !toStr) { alert('يرجى تحديد تاريخ البداية والنهاية أولاً'); return null; }
+    
+    const fromDate = new Date(fromStr); fromDate.setHours(0,0,0,0);
+    const toDate = new Date(toStr); toDate.setHours(23,59,59,999);
+    
+    let total = 0;
+    let records = [];
+    
+    customers.forEach(c => {
+        c.transactions?.forEach(tx => {
+            if(tx.type === currentReportType && tx.timestamp) {
+                const txDate = new Date(tx.timestamp);
+                if(txDate >= fromDate && txDate <= toDate) {
+                    total += tx.amount;
+                    records.push({name: c.name, amount: tx.amount, date: tx.date, notes: tx.notes || ''});
+                }
+            }
+        });
+    });
+    
+    return { fromStr, toStr, total, records };
+}
+
+function generateReport() {
+    const data = getFilteredReportData();
+    if(!data) return;
+    
+    closeReportModal();
+    document.getElementById('result-report-title').innerText = currentReportType === 'payment' ? 'سجل الدفعات للفترة المحددة' : 'سجل الديون للفترة المحددة';
+    document.getElementById('report-total-box').innerText = `المبلغ الكلي: ${data.total} شيكل (من ${data.fromStr} إلى ${data.toStr})`;
+    
+    const listDiv = document.getElementById('report-items-list');
+    listDiv.innerHTML = '';
+    
+    if(data.records.length === 0) {
+        listDiv.innerHTML = '<div style="text-align:center; padding:15px; color:#777;">لا توجد سجلات في هذه الفترة</div>';
+    } else {
+        data.records.forEach(r => {
+            const item = document.createElement('div');
+            item.style.cssText = "padding:8px; border-bottom:1px solid #eee; font-size:14px; text-align:right;";
+            item.innerHTML = `<b>${r.name}</b>: <span style="color:${currentReportType==='payment'?'#27ae60':'#e74c3c'}">${r.amount} شيكل</span><br><span style="font-size:12px; color:#666;">${r.date} - ${r.notes}</span>`;
+            listDiv.appendChild(item);
+        });
+    }
+    
+    document.getElementById('sms-overlay').style.display = 'block';
+    document.getElementById('report-result-modal').style.display = 'block';
+}
+
+function downloadReportPDF() {
+    const data = getFilteredReportData();
+    if(!data) return;
+    
+    const titleText = currentReportType === 'payment' ? 'تقرير الدفعات المالية' : 'تقرير الديون';
+    let content = `<h1 style="text-align:center; color:#2c3e50;">وفا نت - ${titleText}</h1>`;
+    content += `<p style="text-align:center; font-size:16px;">الفترة من: <b>${data.fromStr}</b> إلى: <b>${data.toStr}</b></p>`;
+    content += `<div style="background:#f8f9fa; padding:10px; margin-bottom:15px; text-align:center; font-size:18px; font-weight:bold;">المبلغ الكلي: ${data.total} شيكل</div>`;
+    content += `<table border="1" cellpadding="8" cellspacing="0" style="width:100%;border-collapse:collapse;text-align:right;">`;
+    content += `<tr style="background:#2c3e50; color:white;"><th>اسم الزبون</th><th>المبلغ</th><th>التاريخ</th><th>ملاحظات</th></tr>`;
+    
+    if(data.records.length === 0) {
+        content += `<tr><td colspan="4" style="text-align:center; padding:15px;">لا توجد سجلات في هذه الفترة</td></tr>`;
+    } else {
+        data.records.forEach(r => {
+            const color = currentReportType === 'payment' ? '#27ae60' : '#e74c3c';
+            content += `<tr><td><b>${r.name}</b></td><td style="color:${color}; font-weight:bold;">${r.amount} شيكل</td><td>${r.date}</td><td>${r.notes}</td></tr>`;
+        });
+    }
+    content += `</table>`;
+    
+    const w = window.open('','_blank');
+    w.document.write(`<html dir="rtl"><head><title>${titleText}</title></head><body style="font-family:Tahoma; padding:20px;">${content}</body></html>`);
+    w.document.close();
+    w.print();
+}
+
+function hideForms(){
+    document.getElementById('add-debt-form').style.display='none';
+    document.getElementById('pay-debt-form').style.display='none';
+    document.getElementById('edit-customer-form').style.display='none';
+}
+
+function updateStats() {
+    const todayStr = new Date().toLocaleDateString('ar-EG');
+    let dailyTotal = 0; 
+    
+    customers.forEach(c => {
+        c.transactions?.forEach(tx => {
+            if (tx.type === 'payment' && tx.date === todayStr) {
+                dailyTotal += tx.amount;
+            }
+        });
+    });
+    document.getElementById('today-payments').textContent = dailyTotal + ' شيكل';
+
+    const now = new Date();
+    const currentDay = now.getDay();
+    const daysSinceSaturday = (currentDay === 6) ? 0 : (currentDay + 1);
+    
+    const startOfSaturday = new Date(now);
+    startOfSaturday.setDate(now.getDate() - daysSinceSaturday);
+    startOfSaturday.setHours(0, 0, 0, 0);
+
+    let weeklyTotal = 0;
+    customers.forEach(c => {
+        c.transactions?.forEach(tx => {
+            if (tx.type === 'payment' && tx.timestamp) {
+                const txDate = new Date(tx.timestamp);
+                if (txDate >= startOfSaturday && txDate <= now) {
+                    weeklyTotal += tx.amount;
+                }
+            }
+        });
+    });
+    document.getElementById('weekly-payments').textContent = weeklyTotal + ' شيكل';
+}
+
+function updateCustomerList(){
+    const term = searchInput.value.toLowerCase();
+    const list = document.getElementById('customer-list'); list.innerHTML='';
+    const nowTime = new Date().getTime();
+    const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+    
+    customers.filter(c => c.name.toLowerCase().includes(term) || (c.phone && c.phone.includes(term))).forEach(c=>{
+        let isLate = false;
+        if(c.balance > 0 && c.transactions && c.transactions.length > 0) {
+            let lastDebtTime = null;
+            for (let i = 0; i < c.transactions.length; i++) {
+                if (c.transactions[i].type === 'debt') {
+                    lastDebtTime = c.transactions[i].timestamp || c.id;
+                    break;
+                }
+            }
+
+            if (lastDebtTime !== null) {
+                if ((nowTime - lastDebtTime) > thirtyDaysMs) {
+                    isLate = true;
+                }
+            }
+        }
+        const li = document.createElement('li'); li.className='customer-item';
+        li.innerHTML = `<input type="checkbox" class="cust-checkbox" data-id="${c.id}" onclick="event.stopPropagation()"><span class="customer-name">${c.name} ${isLate ? '<span class="warning-tag">⚠️ متأخر</span>' : ''}</span><span class="customer-balance" style="color:${c.balance>0?'#e74c3c':'#27ae60'}">${c.balance} شيكل</span>`;
+        li.onclick = ()=>showCustomerDetail(c.id);
+        list.appendChild(li);
+    });
+    document.getElementById('total-amount').textContent = customers.reduce((s,c)=>s+c.balance,0)+' شيكل';
+    document.getElementById('total-customers').textContent = customers.length;
+    updateStats();
+}
+
+document.getElementById('select-all-side').onchange = function() {
+    document.querySelectorAll('.cust-checkbox').forEach(cb => cb.checked = this.checked);
+};
+
+document.getElementById('start-auto-sms').onclick = function() {
+    const selected = document.querySelectorAll('.cust-checkbox:checked');
+    if(selected.length === 0) return alert('يرجى تحديد زبائن أولاً');
+    const msg = prompt("نص الرسالة:", "نذكركم بضرورة مراجعة الحساب لدى وفا نت. رصيدكم الحالي هو:");
+    if(!msg) return;
+    smsQueue = [];
+    selected.forEach(cb => {
+        const c = customers.find(item => item.id == cb.dataset.id);
+        if(c && c.phone && c.balance !== 0) {
+            smsQueue.push({name: c.name, phone: c.phone, body: `السلام عليكم ${c.name}، ${msg} ${c.balance} شيكل`});
+        }
+    });
+    if(smsQueue.length > 0) { closeNav(); showSmsModal(); }
+    else { alert('جميع الزبائن المحددين رصيدهم يساوي صفر، لذلك تم تخطي الإرسال.'); }
+};
+
+function showSmsModal() {
+    if(smsQueue.length === 0) {
+        document.getElementById('sms-overlay').style.display = 'none';
+        document.getElementById('sms-modal').style.display = 'none';
+        return;
+    }
+    document.getElementById('sms-overlay').style.display = 'block';
+    document.getElementById('sms-modal').style.display = 'block';
+    document.getElementById('sms-count').innerText = `متبقي: ${smsQueue.length}`;
+    document.getElementById('sms-current-name').innerText = smsQueue[0].name;
+}
+
+document.getElementById('confirm-send-btn').onclick = function() {
+    const next = smsQueue.shift();
+    window.open(`sms:${next.phone}?body=${encodeURIComponent(next.body)}`, '_blank');
+    showSmsModal();
+};
+
+document.getElementById('skip-sms-btn').onclick = function() {
+    smsQueue.shift();
+    showSmsModal();
+};
+
+document.getElementById('stop-sms-btn').onclick = function() { smsQueue = []; showSmsModal(); };
+
+document.getElementById('export-customer-btn').onclick = ()=>{
+    const c = customers.find(c=>c.id===currentCustomerId); if(!c) return;
+    let content = `<h1>كشف حساب - ${c.name}</h1><p>رقم الهاتف: ${c.phone||''}</p><p>الرصيد: ${c.balance} شيكل</p><hr><table border="1" cellpadding="5" cellspacing="0" style="width:100%;border-collapse:collapse;"><tr><th>التاريخ</th><th>المبلغ</th><th>النوع</th><th>ملاحظات</th></tr>`;
+    c.transactions.forEach(tx=>{
+        const typeText = tx.type==='debt'?'دين':'دفعة'; const color=tx.type==='debt'?'red':'green';
+        content += `<tr><td>${tx.date}</td><td style="color:${color}">${tx.amount} شيكل</td><td>${typeText}</td><td>${tx.notes||''}</td></tr>`;
+    });
+    content += '</table>';
+    const w = window.open('','_blank'); w.document.write(`<html dir="rtl"><head><title>كشف ${c.name}</title></head><body>${content}</body></html>`); w.document.close(); w.print();
+}
+
+document.getElementById('export-all-btn').onclick = ()=>{
+    let content = `<h1>جميع الزبائن</h1>`;
+    customers.forEach(c=>{ content += `<h2>${c.name} - الرصيد: ${c.balance} شيكل</h2>`; });
+    const w = window.open('','_blank'); w.document.write(`<html dir="rtl"><head><title>جميع الزبائن</title></head><body>${content}</body></html>`); w.document.close(); w.print();
+}
+
+function showCustomerDetail(id){
+    currentCustomerId=id; const c=customers.find(c=>c.id===id); if(!c) return;
+    hideAllPages();
+    customerDetail.style.display='block';
+    document.getElementById('detail-customer-name').textContent = c.name;
+    document.getElementById('detail-customer-phone').textContent = c.phone||'';
+    document.getElementById('detail-customer-balance').textContent = c.balance+' شيكل';
+    showTransactions();
+}
+
+function showTransactions(){
+    const c=customers.find(c=>c.id===currentCustomerId); if(!c) return;
+    transactionList.innerHTML='';
+    c.transactions?.forEach((tx,index)=>{
+        const div = document.createElement('div'); div.className='transaction-item';
+        const colorClass = tx.type==='debt'?'transaction-amount-debt':'transaction-amount-payment';
+        div.innerHTML=`<div>${tx.date} - ${tx.notes||''}</div><div class="${colorClass}">${tx.type==='debt'?'+':'-'} ${tx.amount} شيكل</div><div style="margin-top:5px;"><button class="edit-btn" onclick="editSingleTx(${index})">تعديل</button><button class="delete-btn" onclick="deleteSingleTx(${index})">حذف</button></div>`;
+        transactionList.appendChild(div);
+    });
+}
+
+function editSingleTx(idx) {
+    const c = customers.find(c => c.id === currentCustomerId);
+    const tx = c.transactions[idx];
+    const newAmt = prompt("المبلغ الجديد:", tx.amount);
+    if (newAmt === null) return;
+    const newNote = prompt("الملاحظة الجديدة:", tx.notes || "");
+    if (newNote === null) return;
+
+    if(tx.type==='debt') c.balance-=tx.amount; else c.balance+=tx.amount;
+    tx.amount = parseInt(newAmt) || 0;
+    tx.notes = newNote;
+    if(tx.type==='debt') c.balance+=tx.amount; else c.balance-=tx.amount;
+    saveData(); showCustomerDetail(currentCustomerId);
+}
+
+function deleteSingleTx(idx) {
+    if(!confirm('هل تريد حذف هذه المعاملة؟')) return;
+    const c = customers.find(c => c.id === currentCustomerId);
+    const tx = c.transactions[idx];
+    
+    const now = new Date();
+    const dateTimeStr = now.toLocaleDateString('ar-EG') + ' ' + now.toLocaleTimeString('ar-EG');
+    deletedTransactions.unshift({
+        customerName: c.name,
+        type: tx.type,
+        amount: tx.amount,
+        date: tx.date,
+        notes: tx.notes || '',
+        deletedDate: dateTimeStr
+    });
+
+    if(tx.type==='debt') c.balance-=tx.amount; else c.balance+=tx.amount;
+    c.transactions.splice(idx,1); 
+    saveData(); 
+    showCustomerDetail(currentCustomerId);
+}
+
+document.getElementById('add-customer-btn').onclick=()=>{hideAllPages(); addCustomerForm.style.display='block';}
+document.getElementById('back-from-add-btn').onclick=showMainPage;
+document.getElementById('back-btn-detail').onclick=showMainPage;
+
+document.getElementById('save-customer-btn').onclick=()=>{
+    const name=document.getElementById('new-customer-name').value.trim();
+    const phone=document.getElementById('new-customer-phone').value.trim();
+    const bal=parseInt(document.getElementById('new-customer-initial').value)||0;
+    if(!name){alert('أدخل اسم الزبون');return;}
+    const now = new Date();
+    customers.push({id:Date.now(), name, phone, balance:bal, transactions:bal>0?[{type:'debt',amount:bal,date:now.toLocaleDateString('ar-EG'),timestamp:now.getTime(),notes:'دين ابتدائي'}]:[]});
+    saveData(); showMainPage();
+}
+
+document.getElementById('add-debt-btn').onclick=()=>{ hideForms(); document.getElementById('add-debt-form').style.display='block'; }
+document.getElementById('save-debt-btn').onclick=()=>{
+    const amtField = document.getElementById('debt-amount'); const notesField = document.getElementById('debt-notes');
+    const amt = parseInt(amtField.value); if(!amt) return;
+    const c=customers.find(c=>c.id===currentCustomerId); const now = new Date();
+    c.balance+=amt; c.transactions.unshift({type:'debt',amount:amt,date:now.toLocaleDateString('ar-EG'),timestamp:now.getTime(),notes:notesField.value});
+    saveData(); amtField.value = ''; notesField.value = ''; showCustomerDetail(currentCustomerId);
+}
+
+document.getElementById('pay-debt-btn').onclick=()=>{ hideForms(); document.getElementById('pay-debt-form').style.display='block'; }
+
+document.getElementById('save-payment-btn').onclick=()=>{
+    const amtField = document.getElementById('payment-amount'); const notesField = document.getElementById('payment-notes');
+    const amt = parseInt(amtField.value); if(!amt) return;
+    const c=customers.find(c=>c.id===currentCustomerId); const now = new Date();
+    c.balance-=amt; 
+    
+    let noteText = notesField.value;
+    let finalNote = noteText ? noteText + " | المتبقي: " + c.balance : "المتبقي: " + c.balance;
+    
+    c.transactions.unshift({type:'payment',amount:amt,date:now.toLocaleDateString('ar-EG'),timestamp:now.getTime(),notes:finalNote});
+    
+    if(c.phone) {
+        const smsMsg = `${c.name}، شكراً لك على السداد. تم استلام مبلغ ${amt} شيكل، ورصيدك المتبقي الآن هو ${c.balance} شيكل. - وفا نت`;
+        window.location.href=`sms:${c.phone}?body=${encodeURIComponent(smsMsg)}`;
+    }
+    
+    saveData(); amtField.value = ''; notesField.value = ''; showCustomerDetail(currentCustomerId);
+}
+
+document.getElementById('cancel-debt-btn').onclick = hideForms;
+document.getElementById('cancel-payment-btn').onclick = hideForms;
+
+document.getElementById('edit-customer-btn').onclick=()=>{
+    hideForms(); const c=customers.find(c=>c.id===currentCustomerId);
+    document.getElementById('edit-customer-name-field').value=c.name;
+    document.getElementById('edit-customer-phone-field').value=c.phone||'';
+    document.getElementById('edit-customer-form').style.display='block';
+}
+document.getElementById('save-edit-customer-btn').onclick=()=>{
+    const c=customers.find(c=>c.id===currentCustomerId);
+    c.name=document.getElementById('edit-customer-name-field').value;
+    c.phone=document.getElementById('edit-customer-phone-field').value;
+    saveData(); showCustomerDetail(currentCustomerId);
+}
+
+document.getElementById('delete-customer-btn').onclick = () => {
+    if (confirm('هل تريد حذف هذا الزبون ونقله إلى سلة المحذوفات؟')) {
+        const deletedCustomer = customers.find(c => c.id === currentCustomerId);
+        if(deletedCustomer) {
+            deletedCustomers.unshift(deletedCustomer);
+            customers = customers.filter(c => c.id !== currentCustomerId);
+            saveData(); 
+            showMainPage();
+        }
+    }
+};
+
+document.getElementById('sms-customer-btn').onclick=()=>{
+    const c=customers.find(c=>c.id===currentCustomerId); if(!c.phone) {alert('لا يوجد رقم هاتف'); return;}
+    const msg = `السلام عليكم : ${c.name}، رصيدك الحالي هو: ${c.balance} شيكل وفا نت .`;
+    window.location.href=`sms:${c.phone}?body=${encodeURIComponent(msg)}`;
+}
+
+document.getElementById('backup-btn').onclick = () => {
+    const backupData = JSON.stringify(buildFullBackupData());
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-GB').replace(/\//g, '-');
+    const timeStr = now.getHours() + "-" + now.getMinutes();
+    const fileName = `WafaNet_Backup_${dateStr}_${timeStr}.json`;
+    const blob = new Blob([backupData], {type: 'application/json'});
+    
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName; a.click();
+
+    const botToken = "8756329793:AAFii2IgLXDzm6tQgzrG_P0ekjnoHRvy_U4";
+    const chatId = "6485768186";
+    
+    const formData = new FormData();
+    formData.append("chat_id", chatId);
+    formData.append("document", blob, fileName);
+    const captionText = `✅ نسخة احتياطية جديدة (وفا نت)\n📅 التاريخ: ${now.toLocaleDateString('ar-EG')}\n⏰ الوقت: ${now.toLocaleTimeString('ar-EG')}\n👥 عدد الزبائن: ${customers.length}\n💰 إجمالي الديون: ${document.getElementById('total-amount').textContent}`;
+    formData.append("caption", captionText);
+
+    fetch(`https://api.telegram.org/bot${botToken}/sendDocument`, { method: "POST", body: formData })
+    .then(response => {
+        if(response.ok) alert("تم الحفظ على الهاتف وإرسال أحدث نسخة للتلجرام بنجاح ✅");
+        else alert("تم التنزيل، ولكن فشل الإرسال للتلجرام.");
+    }).catch(err => alert("حدث خطأ في الاتصال"));
+}
+
+document.getElementById('restore-btn').onclick=()=>document.getElementById('restore-file').click();
+document.getElementById('restore-file').onchange=e=>{
+    if(!e.target.files[0]) return;
+    const reader=new FileReader();
+    reader.onload=ev=>{
+        try {
+            const parsed = JSON.parse(ev.target.result);
+            if (Array.isArray(parsed)) {
+                customers = parsed;
+            } else if (parsed && typeof parsed === 'object') {
+                customers = Array.isArray(parsed.customers) ? parsed.customers : [];
+                piggyCustomers = Array.isArray(parsed.piggyCustomers) ? parsed.piggyCustomers : [];
+                piggyInvoices = Array.isArray(parsed.piggyInvoices) ? parsed.piggyInvoices : [];
+                deletedCustomers = Array.isArray(parsed.deletedCustomers) ? parsed.deletedCustomers : [];
+                deletedTransactions = Array.isArray(parsed.deletedTransactions) ? parsed.deletedTransactions : [];
+                savePiggyData();
+                savePiggyInvoices();
+            } else {
+                throw new Error('Invalid format');
+            }
+            saveData();
+            updateCustomerList();
+            updatePiggyCustomerList();
+            renderPiggyInvoices();
+            alert('تم استعادة النسخة الاحتياطية بنجاح ✅');
+        } catch(err) {
+            alert('ملف النسخة غير صالح أو تالف!');
+        }
+    };
+    reader.readAsText(e.target.files[0]);
+}
+
+function showMainPage(){ hideAllPages(); mainPage.style.display='block'; updateCustomerList(); }
+document.getElementById('search').oninput = updateCustomerList;
+updateCustomerList();
+</script>
+</body>
+</html>

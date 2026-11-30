@@ -1,0 +1,16 @@
+{
+  "name": "wafanet-debts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "وفا نت - نظام إدارة الديون",
+  "scripts": {
+    "add:android": "cap add android",
+    "sync": "cap sync android",
+    "build:apk": "cap add android && cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  }
+}
